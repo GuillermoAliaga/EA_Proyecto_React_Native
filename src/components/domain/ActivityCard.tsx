@@ -66,6 +66,8 @@ export function ActivityCard({
   const { colors } = useTheme();
   const maxParticipants = activity.capacity.maxParticipants;
   const participantCount = activity.participants.length;
+  const occupancy = maxParticipants > 0 ? participantCount / maxParticipants : 0;
+  const showLastSpots = participantCount < maxParticipants && occupancy >= 0.8;
   const isEnrolled = Boolean(
     userId && activity.participants.some((participant) => participant.userId === userId),
   );
@@ -97,6 +99,11 @@ export function ActivityCard({
         <AppBadge label={categoryLabel(activity.category)} />
         <AppBadge label={subcategoryLabel(activity.subcategory)} />
         <AppBadge label={activity.modality} />
+        {showLastSpots ? (
+          <View accessibilityLabel="Últimas plazas" style={styles.lastSpotsBadge}>
+            <Text style={styles.lastSpotsLabel}>Últimas plazas</Text>
+          </View>
+        ) : null}
       </View>
 
       <Text style={[styles.description, { color: colors.text }]}>{truncate(activity.description)}</Text>
@@ -160,6 +167,16 @@ const styles = StyleSheet.create({
   },
   checkboxText: { fontWeight: '700' },
   badges: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  lastSpotsBadge: {
+    alignSelf: 'flex-start',
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 20,
+    backgroundColor: '#fef3c7',
+    borderWidth: 1,
+    borderColor: '#f59e0b',
+  },
+  lastSpotsLabel: { color: '#92400e', fontSize: 12, fontWeight: '800' },
   description: { fontSize: 14, lineHeight: 20 },
   detail: { fontSize: 13 },
   schedule: { flexShrink: 1, fontSize: 13 },
