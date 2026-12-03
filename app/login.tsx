@@ -44,7 +44,7 @@ export default function LoginScreen() {
     setLoading(true);
     setError(null);
     try {
-      await signIn(email.trim(), password);
+      const authenticatedUser = await signIn(email.trim(), password);
       const redirectPath = Array.isArray(redirect) ? redirect[0] : redirect;
       const safeRedirect =
         redirectPath?.startsWith('/') &&
@@ -52,7 +52,13 @@ export default function LoginScreen() {
         !redirectPath.includes('://') &&
         redirectPath !== '/login' &&
         redirectPath !== '/register';
-      router.replace(safeRedirect ? (redirectPath as Href) : '/');
+      router.replace(
+        authenticatedUser.role === 'ADMIN'
+          ? '/(protected)/(tabs)'
+          : safeRedirect
+            ? (redirectPath as Href)
+            : '/',
+      );
     } catch (loginError) {
       setError(loginError instanceof Error ? loginError.message : 'No se pudo iniciar sesión.');
     } finally {

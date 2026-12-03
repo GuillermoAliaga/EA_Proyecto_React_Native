@@ -37,7 +37,7 @@ function isUpcoming(activity: Activity, now: number): boolean {
 }
 
 export default function HomeScreen() {
-  const { user } = useAuth();
+  const { user, accountRole } = useAuth();
   const { colors, mode, setMode, isLoaded: themeLoaded } = useTheme();
   const { showToast } = useToast();
   const [activities, setActivities] = useState<Activity[]>([]);
@@ -57,12 +57,21 @@ export default function HomeScreen() {
       { page: 1, limit: HOME_LIMIT },
       controller.signal,
     );
-    const joinedRequest =
-      user?.role === 'USER' ? getJoinedActivities(user.role, controller.signal) : Promise.resolve([]);
+    // The backend's /activities/joined endpoint rejects ADMIN tokens. Keep the
+    // USER experience by deriving this account's joined activities from the list.
+    const joinedRequest = accountRole === 'ADMIN'
+      ? Promise.resolve< Activity[] | null>(null)
+      : user?.role === 'USER'
+        ? getJoinedActivities(user.role, controller.signal)
+        : Promise.resolve<Activity[] | null>([]);
     void Promise.all([activitiesRequest, joinedRequest])
       .then(([response, joined]) => {
         setActivities(response.data);
-        setJoinedActivities(joined);
+        setJoinedActivities(
+          joined ?? response.data.filter((activity) =>
+            activity.participants.some((participant) => participant.userId === user?._id),
+          ),
+        );
       })
       .catch((requestError: unknown) => {
         if (controller.signal.aborted) return;
@@ -78,7 +87,7 @@ export default function HomeScreen() {
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [reloadKey, user?.role]);
+  }, [reloadKey, user?._id, user?.role, accountRole]);
 
   const upcoming = useMemo(
     () =>

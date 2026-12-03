@@ -5,16 +5,20 @@ import { useToast } from '../context/ToastContext';
 import type { UserRole } from '../models/user.model';
 
 export function useRequireRole(allowedRoles: UserRole[]): boolean {
-  const { user } = useAuth();
+  const { user, accountRole } = useAuth();
   const { showToast } = useToast();
   const roleKey = allowedRoles.join(',');
   const isAllowed = Boolean(user && allowedRoles.includes(user.role));
 
   useEffect(() => {
     if (!user || isAllowed) return;
+    if (accountRole === 'ADMIN') {
+      router.replace('/');
+      return;
+    }
     showToast('No tienes permisos para acceder a esta sección.');
     router.replace('/');
-  }, [user, isAllowed, roleKey, showToast]);
+  }, [user, accountRole, isAllowed, roleKey, showToast]);
 
   return isAllowed;
 }

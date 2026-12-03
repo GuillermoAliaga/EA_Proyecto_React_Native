@@ -11,18 +11,24 @@ import { getAccessToken, onAccessTokenChanged, onSessionExpired } from '../servi
 
 interface AuthContextValue {
   user: User | null;
+  accountRole: User['role'] | null;
   accessToken: string | null;
   isInitializing: boolean;
   initializationError: string | null;
-  signIn: (email: string, password: string) => Promise<void>;
+  signIn: (email: string, password: string) => Promise<User>;
   logout: () => Promise<void>;
   retryInitialization: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
+function userFacingRole(user: User): User {
+  return user.role === 'ADMIN' ? { ...user, role: 'USER' } : user;
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
+  const [accountRole, setAccountRole] = useState<User['role'] | null>(null);
   const [accessToken, setAccessToken] = useState<string | null>(getAccessToken);
   const [isInitializing, setIsInitializing] = useState(true);
   const [initializationError, setInitializationError] = useState<string | null>(null);
@@ -31,10 +37,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setIsInitializing(true);
     setInitializationError(null);
     try {
-      setUser(await restoreSession());
+      const restoredUser = await restoreSession();
+      setAccountRole(restoredUser?.role ?? null);
+      setUser(restoredUser ? userFacingRole(restoredUser) : null);
       setAccessToken(getCurrentAccessToken());
     } catch (error) {
       setUser(null);
+      setAccountRole(null);
       setAccessToken(getAccessToken());
       setInitializationError(
         error instanceof Error ? error.message : 'No se pudo restaurar la sesión.',
@@ -46,9 +55,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signIn = useCallback(async (email: string, password: string) => {
     const authenticatedUser = await login(email, password);
-    setUser(authenticatedUser);
+    setAccountRole(authenticatedUser.role);
+    setUser(userFacingRole(authenticatedUser));
     setAccessToken(getCurrentAccessToken());
     setInitializationError(null);
+    return authenticatedUser;
   }, []);
 
   const logout = useCallback(async () => {
@@ -56,6 +67,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await logoutService();
     } finally {
       setUser(null);
+      setAccountRole(null);
       setAccessToken(null);
     }
   }, []);
@@ -64,6 +76,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const unsubscribeAccessToken = onAccessTokenChanged(setAccessToken);
     const unsubscribe = onSessionExpired(() => {
       setUser(null);
+      setAccountRole(null);
       setAccessToken(null);
       setIsInitializing(false);
     });
@@ -77,6 +90,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const value = useMemo(
     () => ({
       user,
+      accountRole,
       accessToken,
       isInitializing,
       initializationError,
@@ -84,7 +98,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       logout,
       retryInitialization,
     }),
-    [user, accessToken, isInitializing, initializationError, signIn, logout, retryInitialization],
+    [user, accountRole, accessToken, isInitializing, initializationError, signIn, logout, retryInitialization],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
