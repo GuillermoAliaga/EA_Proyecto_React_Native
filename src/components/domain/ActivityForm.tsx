@@ -27,16 +27,12 @@ import { ErrorView, LoadingView } from '../ui/StateViews';
 import { Header } from '../layout/Header';
 import { ScreenWrapper } from '../layout/ScreenWrapper';
 import { useToast } from '../../context/ToastContext';
-import { useDebounce } from '../../hooks/useDebounce';
 import { categoryLabel, subcategoryLabel } from '../../utils/category-labels';
+import { searchAddress } from '../../services/nominatim.service';
+import { ActivitiesMap } from './ActivitiesMap';
 
 interface ActivityFormProps {
   activityId?: string;
-}
-
-interface PhotonFeature {
-  geometry?: { coordinates?: unknown };
-  properties?: Record<string, unknown>;
 }
 
 interface AddressSuggestion {
@@ -61,25 +57,6 @@ function mergeDatePart(current: Date, selected: Date, mode: DateMode): Date {
     merged.setHours(selected.getHours(), selected.getMinutes(), 0, 0);
   }
   return merged;
-}
-
-function asText(value: unknown): string {
-  return typeof value === 'string' ? value.trim() : '';
-}
-
-function photonAddress(properties: Record<string, unknown>): string {
-  const street = [
-    asText(properties.housenumber),
-    asText(properties.street) || asText(properties.name),
-  ]
-    .filter(Boolean)
-    .join(' ');
-  const city =
-    asText(properties.city) ||
-    asText(properties.locality) ||
-    asText(properties.district) ||
-    asText(properties.county);
-  return [street, city, asText(properties.country)].filter(Boolean).join(', ');
 }
 
 function formatDateTime(date: Date): string {
@@ -122,10 +99,10 @@ export function ActivityForm({ activityId }: ActivityFormProps) {
   const [suggestions, setSuggestions] = useState<AddressSuggestion[]>([]);
   const [loadingSuggestions, setLoadingSuggestions] = useState(false);
   const [suggestionError, setSuggestionError] = useState<string | null>(null);
+  const [showLocationPicker, setShowLocationPicker] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
-  const debouncedAddress = useDebounce(address, 350);
   const selectedCategory = useMemo(
     () => categories.find((item) => item.slug === category),
     [categories, category],
@@ -237,69 +214,33 @@ export function ActivityForm({ activityId }: ActivityFormProps) {
     return () => controller.abort();
   }, [activityId, loadAttempt]);
 
-  useEffect(() => {
-    const query = debouncedAddress.trim();
-    if (query.length < 3 || query === selectedAddress) {
-      setSuggestions([]);
-      setLoadingSuggestions(false);
-      setSuggestionError(null);
-      return;
-    }
-
-    const controller = new AbortController();
+  const handleAddressSearch = async () => {
     setLoadingSuggestions(true);
     setSuggestionError(null);
-    void fetch(
-      `https://photon.komoot.io/api/?q=${encodeURIComponent(query)}&limit=5`,
-      { signal: controller.signal },
-    )
-      .then(async (response) => {
-        if (!response.ok) throw new Error(`Photon respondió con estado ${response.status}.`);
-        return (await response.json()) as { features?: PhotonFeature[] };
-      })
-      .then((result) => {
-        const found = (result.features ?? [])
-          .map((feature) => {
-            const rawCoordinates = feature.geometry?.coordinates;
-            const properties = feature.properties;
-            if (
-              !Array.isArray(rawCoordinates) ||
-              typeof rawCoordinates[0] !== 'number' ||
-              typeof rawCoordinates[1] !== 'number' ||
-              !properties
-            ) {
-              return null;
-            }
-            const label = photonAddress(properties);
-            return label
-              ? {
-                  label,
-                  coordinates: [rawCoordinates[0], rawCoordinates[1]] as [number, number],
-                }
-              : null;
-          })
-          .filter((item): item is AddressSuggestion => item !== null);
-        setSuggestions(found);
-      })
-      .catch((error: unknown) => {
-        if (controller.signal.aborted) return;
-        setSuggestions([]);
-        setSuggestionError(
-          error instanceof Error ? error.message : 'No se pudo buscar la dirección.',
-        );
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setLoadingSuggestions(false);
-      });
-
-    return () => controller.abort();
-  }, [debouncedAddress, selectedAddress]);
-
+    setSuggestions([]);
+    try {
+      const results = await searchAddress(address);
+      if (!results.length) setSuggestionError('No se encontraron direcciones.');
+      setSuggestions(results);
+    } catch (error) {
+      setSuggestionError(error instanceof Error ? error.message : 'No se pudo buscar la dirección.');
+    } finally {
+      setLoadingSuggestions(false);
+    }
+  };
   const handleAddressChange = (value: string) => {
     setAddress(value);
     setSelectedAddress(null);
     setCoordinates(null);
     setSuggestions([]);
+  };
+
+  const selectMapLocation = (nextCoordinates: [number, number], nextAddress: string) => {
+    setCoordinates(nextCoordinates);
+    if (nextAddress && nextAddress !== 'Buscando dirección…') {
+      setAddress(nextAddress);
+      setSelectedAddress(nextAddress);
+    }
   };
 
   const handleDateChange = (event: DateTimePickerEvent, selected?: Date) => {
@@ -527,14 +468,17 @@ export function ActivityForm({ activityId }: ActivityFormProps) {
         label="Dirección"
         value={address}
         onChangeText={handleAddressChange}
-        placeholder="Escribe al menos 3 caracteres"
+        placeholder="Escribe una calle o lugar"
         autoComplete="street-address"
+        returnKeyType="search"
+        onSubmitEditing={() => void handleAddressSearch()}
       />
+      <AppButton title="Buscar dirección" variant="secondary" onPress={() => void handleAddressSearch()} loading={loadingSuggestions} disabled={address.trim().length < 3} />
       {coordinates ? (
         <Text style={[styles.selectedAddress, { color: colors.primary }]}>Ubicación seleccionada</Text>
       ) : address.trim().length >= 3 ? (
         <Text style={[styles.locationHint, { color: colors.textSecondary }]}>
-          Pulsa una sugerencia para fijar coordenadas exactas (opcional).
+          Busca una dirección o selecciona un punto en el mapa para guardar sus coordenadas.
         </Text>
       ) : null}
       {loadingSuggestions ? <Text style={[styles.locationHint, { color: colors.textSecondary }]}>Buscando direcciones...</Text> : null}
@@ -557,6 +501,21 @@ export function ActivityForm({ activityId }: ActivityFormProps) {
           <Text style={[styles.suggestionText, { color: colors.text }]}>{suggestion.label}</Text>
         </Pressable>
       ))}
+      <AppButton
+        title={showLocationPicker ? 'Ocultar selector de mapa' : 'Elegir punto en el mapa'}
+        variant="ghost"
+        onPress={() => setShowLocationPicker((visible) => !visible)}
+      />
+      {showLocationPicker ? (
+        <ActivitiesMap
+          activities={[]}
+          role={user?.role ?? 'USER'}
+          onToggleParticipation={() => undefined}
+          selectingLocation
+          selectedCoordinates={coordinates}
+          onLocationSelected={selectMapLocation}
+        />
+      ) : null}
       <View style={styles.switchRow}>
         <Text style={[styles.label, { color: colors.text }]}>¿Es una ubicación de tienda?</Text>
         <Switch value={isStoreLocation} onValueChange={(value) => setIsStoreLocation(Boolean(value))} />
