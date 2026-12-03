@@ -7,6 +7,10 @@
     "start": "expo start",
     "android": "expo start --android",
     "ios": "expo start --ios",
+    "build:android": "npx eas-cli build --platform android --profile preview",
+    "build:ios": "npx eas-cli build --platform ios --profile preview",
+    "build:ios:simulator": "npx eas-cli build --platform ios --profile simulator",
+    "build:production": "npx eas-cli build --profile production",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
