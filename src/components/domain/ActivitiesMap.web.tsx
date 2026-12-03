@@ -35,7 +35,7 @@ function formatSchedule(startTime: string, endTime: string): string {
   return `${date} · ${time.format(start)}–${time.format(end)}`;
 }
 
-const STATE_COLORS = { joined: '#16a34a', full: '#dc2626', available: '#2563eb' } as const;
+const STATE_COLORS = { joined: '#16A34A', full: '#6B7280', available: '#2563EB' } as const;
 
 function markerIcon(color: string) {
   return L.divIcon({
