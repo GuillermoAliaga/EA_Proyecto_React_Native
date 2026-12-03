@@ -43,6 +43,8 @@ function formatSchedule(startTime: string, endTime: string): string {
 function createMapHtml(activities: Activity[], userId: string | undefined, role: UserRole, busyId?: string | null, selectedCoordinates?: [number, number] | null): string {
   const markers = activities.map((activity) => {
     const enrolled = Boolean(userId && activity.participants.some((participant) => participant.userId === userId));
+    const full = activity.participants.length >= activity.capacity.maxParticipants;
+    const state = enrolled ? 'joined' : full ? 'full' : 'available';
     const canJoin = role === 'USER' && activity.status === 'OPEN' &&
       activity.participants.length < activity.capacity.maxParticipants && !enrolled;
     const canLeave = role === 'USER' && enrolled && activity.status !== 'COMPLETED' && activity.status !== 'CANCELLED';
@@ -57,13 +59,15 @@ function createMapHtml(activities: Activity[], userId: string | undefined, role:
       latitude: activity.location.coordinates[1],
       longitude: activity.location.coordinates[0],
       enrolled,
+      state,
+      stateLabel: enrolled ? 'Apuntado' : full ? 'Completa' : 'Disponible',
       button,
     };
   });
   // Escape script terminators so backend text cannot break out of the JSON literal.
   const payload = JSON.stringify(markers).replace(/</g, '\\u003c');
   const picked = selectedCoordinates ? `[${selectedCoordinates[1]},${selectedCoordinates[0]}]` : 'null';
-  return `<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"><style>html,body,#map{height:100%;margin:0} .leaflet-popup-content{min-width:190px;font:14px Arial,sans-serif}.title{font-weight:bold;font-size:16px;margin-bottom:6px}.address,.schedule{margin:5px 0;color:#475569}button{margin-top:8px;padding:8px 12px;border:0;border-radius:6px;background:#2563eb;color:#fff;font-weight:bold}button:disabled{opacity:.6}</style></head><body><div id="map" aria-label="Mapa de actividades"></div><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script>const items=${payload};const picked=${picked};const map=L.map('map');L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'}).addTo(map);window.sendToggle=id=>window.ReactNativeWebView&&window.ReactNativeWebView.postMessage(JSON.stringify({type:'toggle',id}));const bounds=[];items.forEach(a=>{const marker=L.marker([a.latitude,a.longitude]).addTo(map);bounds.push([a.latitude,a.longitude]);marker.bindPopup('<div class="title">'+escapeText(a.title)+'</div><div class="address">'+escapeText(a.address)+'</div><div class="schedule">'+escapeText(a.schedule)+'</div>'+(a.enrolled?'<div class="schedule">Ya estás inscrito</div>':'')+a.button)});function escapeText(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}if(picked){L.marker(picked).addTo(map);map.setView(picked,15)}else if(bounds.length===1)map.setView(bounds[0],13);else if(bounds.length)map.fitBounds(bounds,{padding:[24,24],maxZoom:14});else map.setView([40.4168,-3.7038],5);map.on('click',e=>window.ReactNativeWebView&&window.ReactNativeWebView.postMessage(JSON.stringify({type:'pick',longitude:e.latlng.lng,latitude:e.latlng.lat})));</script></body></html>`;
+  return `<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"><style>html,body,#map{height:100%;margin:0} .leaflet-popup-content{min-width:190px;font:14px Arial,sans-serif}.title{font-weight:bold;font-size:16px;margin-bottom:6px}.address,.schedule{margin:5px 0;color:#475569}.state{display:inline-block;padding:4px 8px;border-radius:12px;color:#fff;font-weight:bold;font-size:12px}button{margin-top:8px;padding:8px 12px;border:0;border-radius:6px;background:#2563eb;color:#fff;font-weight:bold}button:disabled{opacity:.6}</style></head><body><div id="map" aria-label="Mapa de actividades"></div><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script>const items=${payload};const picked=${picked};const stateColors={joined:'#16a34a',full:'#dc2626',available:'#2563eb'};const map=L.map('map');L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'}).addTo(map);window.sendToggle=id=>window.ReactNativeWebView&&window.ReactNativeWebView.postMessage(JSON.stringify({type:'toggle',id}));const bounds=[];items.forEach(a=>{const icon=L.divIcon({className:'activity-marker',html:'<span style="display:block;width:18px;height:18px;border:3px solid white;border-radius:50%;background:'+stateColors[a.state]+';box-shadow:0 1px 5px #334155"></span>',iconSize:[24,24],iconAnchor:[12,12]});const marker=L.marker([a.latitude,a.longitude],{icon}).addTo(map);bounds.push([a.latitude,a.longitude]);marker.bindPopup('<div class="title">'+escapeText(a.title)+'</div><span class="state" style="background:'+stateColors[a.state]+'">'+escapeText(a.stateLabel)+'</span><div class="address">'+escapeText(a.address)+'</div><div class="schedule">'+escapeText(a.schedule)+'</div>'+a.button)});function escapeText(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}if(picked){L.marker(picked).addTo(map);map.setView(picked,15)}else if(bounds.length===1)map.setView(bounds[0],13);else if(bounds.length)map.fitBounds(bounds,{padding:[24,24],maxZoom:14});else map.setView([40.4168,-3.7038],5);map.on('click',e=>window.ReactNativeWebView&&window.ReactNativeWebView.postMessage(JSON.stringify({type:'pick',longitude:e.latlng.lng,latitude:e.latlng.lat})));</script></body></html>`;
 }
 
 export function ActivitiesMap({ activities, userId, role, busyId, onToggleParticipation, selectingLocation = false, selectedCoordinates, onLocationSelected }: ActivitiesMapProps) {
@@ -85,6 +89,11 @@ export function ActivitiesMap({ activities, userId, role, busyId, onTogglePartic
       <View style={styles.searchRow}>
         <TextInput value={query} onChangeText={setQuery} onSubmitEditing={() => void runSearch()} placeholder="Buscar calle o lugar" placeholderTextColor={colors.textSecondary} returnKeyType="search" accessibilityLabel="Buscar dirección en el mapa" style={[styles.searchInput, { color: colors.text, borderColor: colors.border, backgroundColor: colors.surface }]} />
         <AppButton title="Buscar" onPress={() => void runSearch()} loading={searching} disabled={query.trim().length < 3} style={styles.searchButton} />
+      </View>
+      <View style={styles.legend}>
+        <LegendItem color="#16a34a" label="Apuntado" />
+        <LegendItem color="#dc2626" label="Completa" />
+        <LegendItem color="#2563eb" label="Disponible" />
       </View>
       {searchError ? <Text style={{ color: colors.danger }}>{searchError}</Text> : null}
       {results.map((result) => <Text key={`${result.coordinates}`} onPress={() => { setPickedAddress(result.label); setSelectedCenter(result.coordinates); onLocationSelected?.(result.coordinates, result.label); setResults([]); }} style={[styles.result, { color: colors.text, backgroundColor: colors.surface }]}>{result.label}</Text>)}
@@ -142,6 +151,13 @@ const styles = StyleSheet.create({
   searchInput: { flex: 1, minHeight: 48, borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, fontSize: 15 },
   searchButton: { minHeight: 46 },
   result: { padding: 10, borderRadius: 8, overflow: 'hidden' },
+  legend: { flexDirection: 'row', flexWrap: 'wrap', gap: 14, alignItems: 'center' },
+  legendItem: { flexDirection: 'row', gap: 5, alignItems: 'center' },
+  legendDot: { width: 10, height: 10, borderRadius: 5 },
   container: { height: 300, overflow: 'hidden', borderWidth: 1, borderRadius: 12 },
   map: { flex: 1, backgroundColor: '#e2e8f0' },
 });
+
+function LegendItem({ color, label }: { color: string; label: string }) {
+  return <View style={styles.legendItem}><View style={[styles.legendDot, { backgroundColor: color }]} /><Text>{label}</Text></View>;
+}
