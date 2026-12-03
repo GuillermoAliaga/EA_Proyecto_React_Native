@@ -29,7 +29,7 @@ export default function ProtectedLayout() {
         headerShown: true,
         headerTitleAlign: 'left',
         headerTitleStyle: { fontSize: 17, fontWeight: '700' },
-        headerRight: () => <AdminMenu role={user.role} />,
+        headerRight: () => <AdminMenu />,
         headerStyle: { backgroundColor: colors.surface },
         headerTintColor: colors.text,
       }}

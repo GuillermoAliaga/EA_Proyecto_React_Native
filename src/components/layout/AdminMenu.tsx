@@ -3,9 +3,8 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
-import type { UserRole } from '../../models/user.model';
 
-export function AdminMenu({ role }: { role: UserRole }) {
+export function AdminMenu() {
   const { colors } = useTheme();
   const router = useRouter();
   const { logout } = useAuth();
@@ -26,34 +25,6 @@ export function AdminMenu({ role }: { role: UserRole }) {
 
   return (
     <View style={styles.container}>
-      {role === 'ADMIN' ? (
-        <>
-          <Pressable
-            accessibilityRole="button"
-            hitSlop={10}
-            onPress={() => router.push('/users')}
-            style={({ pressed }) => [
-              styles.link,
-              { backgroundColor: colors.surface, borderColor: colors.border },
-              pressed && styles.pressed,
-            ]}
-          >
-            <Text style={[styles.text, { color: colors.primary }]}>Usuarios</Text>
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            hitSlop={10}
-            onPress={() => router.push('/reports')}
-            style={({ pressed }) => [
-              styles.link,
-              { backgroundColor: colors.surface, borderColor: colors.border },
-              pressed && styles.pressed,
-            ]}
-          >
-            <Text style={[styles.text, { color: colors.primary }]}>Denuncias</Text>
-          </Pressable>
-        </>
-      ) : null}
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Cerrar sesión"

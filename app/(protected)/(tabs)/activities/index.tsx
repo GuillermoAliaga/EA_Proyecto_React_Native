@@ -92,9 +92,17 @@ export default function ActivitiesScreen() {
     const controller = new AbortController();
     void getCategories(controller.signal).then((result) => {
       if (!controller.signal.aborted) setCategories(result);
+    }).catch((requestError: unknown) => {
+      if (controller.signal.aborted) return;
+      setCategories([]);
+      showToast(
+        requestError instanceof Error
+          ? `No se pudieron cargar las categorías: ${requestError.message}`
+          : 'No se pudieron cargar las categorías.',
+      );
     });
     return () => controller.abort();
-  }, []);
+  }, [showToast]);
 
   const query = useMemo(
     () => ({

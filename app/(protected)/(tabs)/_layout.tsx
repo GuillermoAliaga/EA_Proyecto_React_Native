@@ -1,11 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Tabs } from 'expo-router';
 import { AdminMenu } from '../../../src/components/layout/AdminMenu';
-import { useAuth } from '../../../src/context/AuthContext';
 import { useTheme } from '../../../src/context/ThemeContext';
 
 export default function MainTabsLayout() {
-  const { user } = useAuth();
   const { colors } = useTheme();
 
   return (
@@ -14,7 +12,7 @@ export default function MainTabsLayout() {
         headerShown: true,
         headerTitleAlign: 'left',
         headerTitleStyle: { fontSize: 17, fontWeight: '700' },
-        headerRight: () => (user ? <AdminMenu role={user.role} /> : null),
+        headerRight: () => <AdminMenu />,
         headerStyle: { backgroundColor: colors.surface },
         headerTintColor: colors.text,
         tabBarActiveTintColor: colors.navigationActive,
