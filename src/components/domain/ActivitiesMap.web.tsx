@@ -1,11 +1,12 @@
-import { useEffect, useMemo } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { MapContainer, Marker, Popup, TileLayer, useMap } from 'react-leaflet';
+import { useEffect, useMemo, useState } from 'react';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { MapContainer, Marker, Popup, TileLayer, useMap, useMapEvents } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import type { Activity, UserRole } from '../../models';
 import { useTheme } from '../../context/ThemeContext';
-import { AppCard } from '../ui/AppCard';
+import { AppButton } from '../ui/AppButton';
+import { reverseGeocode, searchAddress } from '../../services/nominatim.service';
 
 interface ActivitiesMapProps {
   activities: Activity[];
@@ -13,6 +14,9 @@ interface ActivitiesMapProps {
   role: UserRole;
   busyId?: string | null;
   onToggleParticipation: (activity: Activity) => void;
+  selectingLocation?: boolean;
+  selectedCoordinates?: [number, number] | null;
+  onLocationSelected?: (coordinates: [number, number], address: string) => void;
 }
 
 function isValidCoordinate(activity: Activity): boolean {
@@ -48,24 +52,60 @@ function FitMarkers({ positions }: { positions: [number, number][] }) {
   return null;
 }
 
-export function ActivitiesMap({ activities, userId, role, busyId, onToggleParticipation }: ActivitiesMapProps) {
+function MapCenter({ position }: { position: [number, number] | null }) {
+  const map = useMap();
+  useEffect(() => { if (position) map.setView([position[1], position[0]], 15); }, [map, position]);
+  return null;
+}
+
+function LocationClickHandler({ onPick }: { onPick: (coordinates: [number, number]) => void }) {
+  useMapEvents({ click: (event) => onPick([event.latlng.lng, event.latlng.lat]) });
+  return null;
+}
+
+export function ActivitiesMap({ activities, userId, role, busyId, onToggleParticipation, selectingLocation = false, selectedCoordinates, onLocationSelected }: ActivitiesMapProps) {
   const { colors } = useTheme();
+  const [query, setQuery] = useState('');
+  const [searching, setSearching] = useState(false);
+  const [searchError, setSearchError] = useState<string | null>(null);
+  const [results, setResults] = useState<Awaited<ReturnType<typeof searchAddress>>>([]);
+  const [focusCoordinates, setFocusCoordinates] = useState<[number, number] | null>(selectedCoordinates ?? null);
+  const [pickedAddress, setPickedAddress] = useState('');
   const mappedActivities = useMemo(() => activities.filter((activity) => !activity.deleted && isValidCoordinate(activity)), [activities]);
   const positions = useMemo(() => mappedActivities.map((activity) => [activity.location.coordinates[1], activity.location.coordinates[0]] as [number, number]), [mappedActivities]);
-
-  if (!mappedActivities.length) {
-    return <AppCard style={styles.empty}><Text style={[styles.emptyText, { color: colors.textSecondary }]}>No hay actividades con una ubicación válida para mostrar.</Text></AppCard>;
-  }
+  const activeLocation = selectedCoordinates ?? focusCoordinates;
 
   return (
-    <View style={[styles.container, { borderColor: colors.border }]}>
-      <MapContainer center={positions[0]} zoom={13} scrollWheelZoom style={styles.map}>
+    <View style={styles.wrapper}>
+      <View style={styles.searchRow}>
+        <TextInput value={query} onChangeText={setQuery} onSubmitEditing={() => void runSearch()} placeholder="Buscar calle o lugar" placeholderTextColor={colors.textSecondary} returnKeyType="search" accessibilityLabel="Buscar dirección en el mapa" style={[styles.searchInput, { color: colors.text, borderColor: colors.border, backgroundColor: colors.surface }]} />
+        <AppButton title="Buscar" onPress={() => void runSearch()} loading={searching} disabled={query.trim().length < 3} style={styles.searchButton} />
+      </View>
+      {searchError ? <Text style={{ color: colors.danger }}>{searchError}</Text> : null}
+      {results.map((result) => (
+        <Pressable key={`${result.coordinates}`} onPress={() => { setFocusCoordinates(result.coordinates); setPickedAddress(result.label); onLocationSelected?.(result.coordinates, result.label); setResults([]); }} style={[styles.result, { borderColor: colors.border, backgroundColor: colors.surface }]}>
+          <Text style={{ color: colors.text }}>{result.label}</Text>
+        </Pressable>
+      ))}
+      {pickedAddress ? <Text style={{ color: colors.textSecondary }}>{pickedAddress}</Text> : selectingLocation ? <Text style={{ color: colors.textSecondary }}>Pulsa un punto del mapa para rellenar la dirección.</Text> : null}
+      <View style={[styles.container, { borderColor: colors.border }]}>
+      <MapContainer center={positions[0] ?? (activeLocation ? [activeLocation[1], activeLocation[0]] : [40.4168, -3.7038])} zoom={activeLocation ? 15 : 5} scrollWheelZoom style={styles.map}>
         <TileLayer
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>'
           url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
           maxZoom={19}
         />
         <FitMarkers positions={positions} />
+        <MapCenter position={activeLocation} />
+        <LocationClickHandler onPick={(coordinates) => {
+          setFocusCoordinates(coordinates);
+          setPickedAddress('Buscando dirección…');
+          void reverseGeocode(coordinates[0], coordinates[1]).then((address) => {
+            setPickedAddress(address);
+            onLocationSelected?.(coordinates, address);
+          }).catch((error: unknown) => setPickedAddress(error instanceof Error ? error.message : 'No se pudo encontrar la dirección.'));
+        }} />
+        {activeLocation ? <Marker position={[activeLocation[1], activeLocation[0]]} icon={markerIcon} /> : null}
         {mappedActivities.map((activity) => {
           const enrolled = Boolean(userId && activity.participants.some((participant) => participant.userId === userId));
           const canJoin = role === 'USER' && activity.status === 'OPEN' && activity.participants.length < activity.capacity.maxParticipants && !enrolled;
@@ -89,17 +129,31 @@ export function ActivitiesMap({ activities, userId, role, busyId, onTogglePartic
           );
         })}
       </MapContainer>
+      </View>
     </View>
   );
+
+  async function runSearch() {
+    setSearching(true); setSearchError(null); setResults([]);
+    try {
+      const found = await searchAddress(query);
+      if (!found.length) setSearchError('No se encontraron direcciones.');
+      setResults(found);
+    } catch (error) { setSearchError(error instanceof Error ? error.message : 'No se pudo buscar la dirección.'); }
+    finally { setSearching(false); }
+  }
 }
 
 export default ActivitiesMap;
 
 const styles = StyleSheet.create({
+  wrapper: { gap: 8 },
+  searchRow: { flexDirection: 'row', gap: 8, alignItems: 'center' },
+  searchInput: { flex: 1, minHeight: 48, borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, fontSize: 15 },
+  searchButton: { minHeight: 46 },
+  result: { padding: 10, borderWidth: 1, borderRadius: 8 },
   container: { height: 300, overflow: 'hidden', borderWidth: 1, borderRadius: 12 },
   map: { height: '100%', width: '100%' },
-  empty: { minHeight: 90, justifyContent: 'center' },
-  emptyText: { textAlign: 'center', fontSize: 14 },
   popup: { minWidth: 190, gap: 5 },
   title: { fontSize: 15, fontWeight: '700', color: '#0f172a' },
   detail: { fontSize: 13, color: '#475569' },
