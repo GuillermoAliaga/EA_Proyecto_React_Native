@@ -27,7 +27,11 @@ export default function MainTabsLayout() {
           title: 'Inicio',
           tabBarLabel: 'Inicio',
           tabBarIcon: ({ size, focused }) => (
-            <Ionicons name={focused ? 'home' : 'home-outline'} size={size} color={focused ? colors.navigationActive : colors.textSecondary} />
+            <Ionicons
+              name={focused ? 'home' : 'home-outline'}
+              size={size}
+              color={focused ? colors.navigationActive : colors.textSecondary}
+            />
           ),
         }}
       />
@@ -37,7 +41,25 @@ export default function MainTabsLayout() {
           title: 'Actividades',
           tabBarLabel: 'Actividades',
           tabBarIcon: ({ size, focused }) => (
-            <Ionicons name={focused ? 'calendar' : 'calendar-outline'} size={size} color={focused ? colors.navigationActive : colors.textSecondary} />
+            <Ionicons
+              name={focused ? 'calendar' : 'calendar-outline'}
+              size={size}
+              color={focused ? colors.navigationActive : colors.textSecondary}
+            />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="my-activities"
+        options={{
+          title: 'Mis actividades',
+          tabBarLabel: 'Mis actividades',
+          tabBarIcon: ({ size, focused }) => (
+            <Ionicons
+              name={focused ? 'today' : 'today-outline'}
+              size={size}
+              color={focused ? colors.navigationActive : colors.textSecondary}
+            />
           ),
         }}
       />
@@ -47,7 +69,11 @@ export default function MainTabsLayout() {
           title: 'Chat',
           tabBarLabel: 'Chat',
           tabBarIcon: ({ size, focused }) => (
-            <Ionicons name={focused ? 'chatbubbles' : 'chatbubbles-outline'} size={size} color={focused ? colors.navigationActive : colors.textSecondary} />
+            <Ionicons
+              name={focused ? 'chatbubbles' : 'chatbubbles-outline'}
+              size={size}
+              color={focused ? colors.navigationActive : colors.textSecondary}
+            />
           ),
         }}
       />
@@ -57,7 +83,11 @@ export default function MainTabsLayout() {
           title: 'Denunciar',
           tabBarLabel: 'Denunciar',
           tabBarIcon: ({ size, focused }) => (
-            <Ionicons name={focused ? 'flag' : 'flag-outline'} size={size} color={focused ? colors.navigationActive : colors.textSecondary} />
+            <Ionicons
+              name={focused ? 'flag' : 'flag-outline'}
+              size={size}
+              color={focused ? colors.navigationActive : colors.textSecondary}
+            />
           ),
         }}
       />
