@@ -12,16 +12,13 @@ const accessTokenHandlers = new Set<(token: string | null) => void>();
 
 async function readStorageItem(key: string): Promise<string | null> {
   if (Platform.OS === 'web') {
-    return typeof window !== 'undefined' ? window.localStorage.getItem(key) : null;
+    return null;
   }
   return SecureStore.getItemAsync(key);
 }
 
 async function writeStorageItem(key: string, value: string): Promise<void> {
   if (Platform.OS === 'web') {
-    if (typeof window !== 'undefined') {
-      window.localStorage.setItem(key, value);
-    }
     return;
   }
   await SecureStore.setItemAsync(key, value);
