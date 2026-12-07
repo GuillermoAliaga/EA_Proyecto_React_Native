@@ -11,20 +11,30 @@ export default function MainTabsLayout() {
       screenOptions={{
         headerShown: true,
         headerTitleAlign: 'left',
-        headerTitleStyle: { fontSize: 17, fontWeight: '700' },
+        headerTitleStyle: { fontSize: 17, fontWeight: '700', color: colors.text },
         headerRight: () => <AdminMenu />,
-        headerStyle: { backgroundColor: colors.surface },
+        headerStyle: {
+          backgroundColor: colors.navigation,
+          borderBottomColor: colors.border,
+          borderBottomWidth: 1,
+        },
         headerTintColor: colors.text,
+        headerShadowVisible: false,
+        sceneStyle: { backgroundColor: colors.background },
         tabBarActiveTintColor: colors.navigationActive,
         tabBarInactiveTintColor: colors.textSecondary,
-        tabBarStyle: { backgroundColor: colors.navigation },
-        tabBarLabelStyle: { fontWeight: '600' },
+        tabBarStyle: {
+          backgroundColor: colors.navigation,
+          borderTopColor: colors.border,
+          borderTopWidth: 1,
+        },
+        tabBarLabelStyle: { fontWeight: '700', fontSize: 11 },
       }}
     >
       <Tabs.Screen
         name="index"
         options={{
-          title: 'Inicio',
+          title: 'HUDDLE',
           tabBarLabel: 'Inicio',
           tabBarIcon: ({ size, focused }) => (
             <Ionicons

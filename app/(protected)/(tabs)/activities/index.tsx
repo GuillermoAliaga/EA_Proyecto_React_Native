@@ -26,6 +26,7 @@ import { getCategories } from '../../../../src/services/category.service';
 import type { CategoryOption } from '../../../../src/services/category.service';
 import { useToast } from '../../../../src/context/ToastContext';
 import { useTheme } from '../../../../src/context/ThemeContext';
+import { radii } from '../../../../src/config/theme';
 import { categoryLabel, subcategoryLabel } from '../../../../src/utils/category-labels';
 
 const PAGE_SIZE = 8;
@@ -248,13 +249,14 @@ export default function ActivitiesScreen() {
         returnKeyType="search"
       />
       <View style={styles.filters}>
-        <View style={[styles.pickerWrap, { borderColor: colors.border, backgroundColor: colors.surface }]}>
+        <View style={[styles.pickerWrap, { borderColor: colors.borderStrong, backgroundColor: colors.surfaceAlt }]}>
           <Picker
             accessibilityLabel="Filtrar por categoría"
             selectedValue={category}
             onValueChange={(value: string) =>
               updateFilters({ category: value, status, showDeleted })
             }
+            dropdownIconColor={colors.textSecondary}
             style={[styles.picker, { color: colors.text }]}
           >
             <Picker.Item label="Todas las categorías" value="" />
@@ -263,13 +265,14 @@ export default function ActivitiesScreen() {
             ))}
           </Picker>
         </View>
-        <View style={[styles.pickerWrap, { borderColor: colors.border, backgroundColor: colors.surface }]}>
+        <View style={[styles.pickerWrap, { borderColor: colors.borderStrong, backgroundColor: colors.surfaceAlt }]}>
           <Picker
             accessibilityLabel="Filtrar por estado"
             selectedValue={status}
             onValueChange={(value: string) =>
               updateFilters({ category, status: value, showDeleted })
             }
+            dropdownIconColor={colors.textSecondary}
             style={[styles.picker, { color: colors.text }]}
           >
             <Picker.Item label="Todos los estados" value="" />
@@ -280,7 +283,7 @@ export default function ActivitiesScreen() {
         </View>
       </View>
       {selectedCategory?.subcategories.length ? (
-        <View style={[styles.pickerWrap, { borderColor: colors.border, backgroundColor: colors.surface }]}>
+        <View style={[styles.pickerWrap, { borderColor: colors.borderStrong, backgroundColor: colors.surfaceAlt }]}>
           <Picker
             accessibilityLabel="Filtrar por subcategoría"
             selectedValue={firstParam(params.subcategory)}
@@ -290,6 +293,7 @@ export default function ActivitiesScreen() {
                 page: '1',
               })
             }
+            dropdownIconColor={colors.textSecondary}
             style={[styles.picker, { color: colors.text }]}
           >
             <Picker.Item label="Todas las subcategorías" value="" />
@@ -299,7 +303,7 @@ export default function ActivitiesScreen() {
           </Picker>
         </View>
       ) : null}
-      <View style={[styles.viewToggle, { borderColor: colors.border, backgroundColor: colors.surface }]}>
+      <View style={[styles.viewToggle, { borderColor: colors.borderStrong, backgroundColor: colors.surfaceSolid }]}>
         {(['list', 'map'] as const).map((nextView) => {
           const selected = view === nextView;
           return (
@@ -313,7 +317,7 @@ export default function ActivitiesScreen() {
                 selected && { backgroundColor: colors.primary },
               ]}
             >
-              <Text style={{ color: selected ? colors.surface : colors.text }}>
+              <Text style={[styles.viewOptionText, { color: selected ? colors.onPrimary : colors.textSecondary }]}>
                 {nextView === 'list' ? 'Lista' : 'Mapa'}
               </Text>
             </Pressable>
@@ -341,21 +345,29 @@ export default function ActivitiesScreen() {
       ) : null}
       {isAdmin ? (
         <View style={styles.switchRow}>
-          <Text style={[styles.switchLabel, { color: colors.text }]}>Ver archivadas</Text>
+          <Text style={[styles.switchLabel, { color: colors.textVariant }]}>Ver archivadas</Text>
           <Switch
             accessibilityLabel="Ver archivadas"
             value={showDeleted}
             onValueChange={(value) => updateFilters({ category, status, showDeleted: value })}
-            trackColor={{ true: colors.primary }}
+            trackColor={{ false: colors.surfaceHighest, true: colors.primary }}
           />
         </View>
       ) : null}
       {isAdmin && selectedIds.length ? (
-        <View style={styles.bulkActions}>
-          <Text style={[styles.selectedLabel, { color: colors.text }]}>{selectedIds.length} seleccionadas</Text>
+        <View
+          style={[
+            styles.bulkActions,
+            { backgroundColor: colors.primaryLight, borderColor: colors.primaryBorder },
+          ]}
+        >
+          <Text style={[styles.selectedLabel, { color: colors.text }]}>
+            {selectedIds.length} seleccionadas
+          </Text>
           <AppButton
             title="Archivar selección"
             variant="secondary"
+            size="sm"
             loading={busyId === 'bulk'}
             onPress={() =>
               confirmAction(
@@ -368,6 +380,7 @@ export default function ActivitiesScreen() {
           <AppButton
             title="Eliminar selección"
             variant="danger"
+            size="sm"
             loading={busyId === 'bulk'}
             onPress={() =>
               confirmAction(
@@ -517,29 +530,36 @@ const styles = StyleSheet.create({
   viewToggle: {
     flexDirection: 'row',
     alignSelf: 'flex-start',
-    padding: 3,
+    padding: 4,
     borderWidth: 1,
-    borderRadius: 10,
+    borderRadius: radii.pill,
+    gap: 4,
   },
   viewOption: {
-    minWidth: 72,
+    minWidth: 78,
     alignItems: 'center',
-    paddingHorizontal: 12,
+    paddingHorizontal: 14,
     paddingVertical: 8,
-    borderRadius: 7,
+    borderRadius: radii.pill,
   },
+  viewOptionText: { fontSize: 13, fontWeight: '700' },
   pickerWrap: {
     flex: 1,
     minHeight: 48,
     justifyContent: 'center',
     borderWidth: 1,
-    borderRadius: 10,
+    borderRadius: radii.md,
     overflow: 'hidden',
   },
   picker: {},
   switchRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   switchLabel: { fontSize: 14, fontWeight: '600' },
-  bulkActions: { gap: 8 },
+  bulkActions: {
+    gap: 8,
+    padding: 12,
+    borderRadius: radii.md,
+    borderWidth: 1,
+  },
   selectedLabel: { fontWeight: '600' },
   list: { flex: 1 },
   listContent: { flexGrow: 1, paddingBottom: 24 },

@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Picker } from '@react-native-picker/picker';
 import { router } from 'expo-router';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { ActivitiesMap } from '../../../src/components/domain/ActivitiesMap';
 import { ActivityCard } from '../../../src/components/domain/ActivityCard';
-import { Header } from '../../../src/components/layout/Header';
 import { ScreenWrapper } from '../../../src/components/layout/ScreenWrapper';
+import { AppBadge } from '../../../src/components/ui/AppBadge';
 import { AppButton } from '../../../src/components/ui/AppButton';
 import { AppCard } from '../../../src/components/ui/AppCard';
 import { ErrorView, LoadingView } from '../../../src/components/ui/StateViews';
+import { radii } from '../../../src/config/theme';
 import { useAuth } from '../../../src/context/AuthContext';
 import { useTheme } from '../../../src/context/ThemeContext';
 import type { ThemeMode } from '../../../src/context/ThemeContext';
@@ -57,20 +57,20 @@ export default function HomeScreen() {
       { page: 1, limit: HOME_LIMIT },
       controller.signal,
     );
-    // The backend's /activities/joined endpoint rejects ADMIN tokens. Keep the
-    // USER experience by deriving this account's joined activities from the list.
-    const joinedRequest = accountRole === 'ADMIN'
-      ? Promise.resolve< Activity[] | null>(null)
-      : user?.role === 'USER'
-        ? getJoinedActivities(user.role, controller.signal)
-        : Promise.resolve<Activity[] | null>([]);
+    const joinedRequest =
+      accountRole === 'ADMIN'
+        ? Promise.resolve<Activity[] | null>(null)
+        : user?.role === 'USER'
+          ? getJoinedActivities(user.role, controller.signal)
+          : Promise.resolve<Activity[] | null>([]);
     void Promise.all([activitiesRequest, joinedRequest])
       .then(([response, joined]) => {
         setActivities(response.data);
         setJoinedActivities(
-          joined ?? response.data.filter((activity) =>
-            activity.participants.some((participant) => participant.userId === user?._id),
-          ),
+          joined ??
+            response.data.filter((activity) =>
+              activity.participants.some((participant) => participant.userId === user?._id),
+            ),
         );
       })
       .catch((requestError: unknown) => {
@@ -141,6 +141,7 @@ export default function HomeScreen() {
   );
 
   const changeTheme = async (nextMode: ThemeMode) => {
+    if (themeSaving || !themeLoaded || nextMode === mode) return;
     setThemeSaving(true);
     try {
       await setMode(nextMode);
@@ -178,51 +179,149 @@ export default function HomeScreen() {
       onRefresh={() => setReloadKey((key) => key + 1)}
       refreshTintColor={colors.primary}
     >
-      <Header title={`Hola, ${user?.name ?? 'deportista'}`} subtitle="Tu actividad, de un vistazo" />
-      <View style={styles.statsRow}>
-        <AppCard style={styles.statCard}>
-          <Text style={[styles.statValue, { color: colors.primary }]}>{openActivities.length}</Text>
-          <Text style={[styles.statLabel, { color: colors.textSecondary }]}>Actividades abiertas</Text>
-        </AppCard>
-        <AppCard style={styles.statCard}>
-          <Text style={[styles.statValue, { color: colors.primary }]}>
-            {user?.role === 'ADMIN' ? activities.length : joinedActivities.length}
-          </Text>
-          <Text style={[styles.statLabel, { color: colors.textSecondary }]}>
-            {user?.role === 'ADMIN' ? 'Total publicadas' : 'Tus inscripciones'}
-          </Text>
-        </AppCard>
-        <AppCard style={styles.statCard}>
-          <Text style={[styles.statValue, { color: colors.primary }]}>{storeHostedCount}</Text>
-          <Text style={[styles.statLabel, { color: colors.textSecondary }]}>En tiendas locales</Text>
-        </AppCard>
-      </View>
+      {/* Hero / Bienvenida (Kinetic Pulse) */}
+      <AppCard style={[styles.heroCard, { borderColor: colors.borderStrong }]}>
+        <AppBadge label="Comunidad · Deporte y Ocio Presencial" variant="mint" dot />
+        <Text style={[styles.heroTitle, { color: colors.text }]}>
+          Hola, {user?.name ?? 'deportista'}
+        </Text>
+        <Text style={[styles.heroDesc, { color: colors.textSecondary }]}>
+          Encuentra quedadas de deporte, torneos de cartas y eventos cerca de ti, al aire libre o en tiendas colaboradoras.
+        </Text>
 
+        <View style={styles.heroActions}>
+          <AppButton
+            title="Explorar"
+            size="sm"
+            onPress={() => router.push('/activities')}
+          />
+          <AppButton
+            title="Mis actividades"
+            variant="secondary"
+            size="sm"
+            onPress={() => router.push('/my-activities')}
+          />
+          {user?.role === 'ADMIN' || user?.role === 'STORE_HOST' ? (
+            <AppButton
+              title="+ Publicar"
+              variant="leisure"
+              size="sm"
+              onPress={() => router.push('/activities/new')}
+            />
+          ) : null}
+        </View>
+
+        <View style={styles.statsRow}>
+          <View
+            style={[
+              styles.statCard,
+              { backgroundColor: colors.surfaceAlt, borderColor: colors.border },
+            ]}
+          >
+            <Text style={[styles.statLabel, { color: colors.textSecondary }]}>ABIERTAS</Text>
+            <Text style={[styles.statValue, { color: colors.tertiary }]}>
+              {openActivities.length}
+            </Text>
+          </View>
+          <View
+            style={[
+              styles.statCard,
+              { backgroundColor: colors.surfaceAlt, borderColor: colors.border },
+            ]}
+          >
+            <Text style={[styles.statLabel, { color: colors.textSecondary }]}>
+              {user?.role === 'ADMIN' ? 'PUBLICADAS' : 'INSCRITO'}
+            </Text>
+            <Text style={[styles.statValue, { color: colors.primarySoft }]}>
+              {user?.role === 'ADMIN' ? activities.length : joinedActivities.length}
+            </Text>
+          </View>
+          <View
+            style={[
+              styles.statCard,
+              { backgroundColor: colors.surfaceAlt, borderColor: colors.border },
+            ]}
+          >
+            <Text style={[styles.statLabel, { color: colors.textSecondary }]}>TIENDAS</Text>
+            <Text style={[styles.statValue, { color: colors.secondarySoft }]}>
+              {storeHostedCount}
+            </Text>
+          </View>
+        </View>
+      </AppCard>
+
+      {/* Mapa interactivo de actividades */}
       <View style={styles.sectionHeading}>
         <View style={styles.mapHeading}>
-          <Text style={[styles.sectionTitle, { color: colors.text }]}>Actividades en el mapa</Text>
+          <Text style={[styles.sectionTitle, { color: colors.text }]}>
+            Mapa de quedadas y eventos
+          </Text>
           <Text style={[styles.mapHint, { color: colors.textSecondary }]}>
             Toca un marcador para ver los detalles e inscribirte.
           </Text>
         </View>
         <AppButton
           title="Ver todas"
-          variant="ghost"
+          variant="secondary"
+          size="sm"
           onPress={() => router.push('/activities')}
         />
       </View>
-      <View style={[styles.themePicker, { borderColor: colors.border, backgroundColor: colors.surface }]}>
-        <Picker
-          accessibilityLabel="Filtrar el mapa por categoría"
-          selectedValue={mapCategory}
-          onValueChange={(value: MapCategory) => setMapCategory(value)}
-          style={{ color: colors.text }}
-        >
-          <Picker.Item label={`Todas (${activities.length})`} value="ALL" />
-          <Picker.Item label={categoryLabel('SPORT')} value="SPORT" />
-          <Picker.Item label={categoryLabel('LEISURE')} value="LEISURE" />
-        </Picker>
+
+      {/* Filtro segmentado estilo Kinetic Pulse (Todas / Deporte / Ocio) */}
+      <View
+        style={[
+          styles.segmented,
+          { backgroundColor: colors.surfaceSolid, borderColor: colors.borderStrong },
+        ]}
+      >
+        {(
+          [
+            { key: 'ALL', label: `Todas (${activities.length})` },
+            { key: 'SPORT', label: categoryLabel('SPORT') },
+            { key: 'LEISURE', label: categoryLabel('LEISURE') },
+          ] as const
+        ).map((option) => {
+          const active = mapCategory === option.key;
+          const activeBg =
+            option.key === 'SPORT'
+              ? colors.primary
+              : option.key === 'LEISURE'
+                ? colors.secondary
+                : colors.surfaceHighest;
+          const activeColor =
+            option.key === 'SPORT'
+              ? colors.onPrimary
+              : option.key === 'LEISURE'
+                ? colors.onSecondary
+                : colors.text;
+          return (
+            <Pressable
+              key={option.key}
+              accessibilityRole="button"
+              accessibilityState={{ selected: active }}
+              onPress={() => setMapCategory(option.key)}
+              style={[
+                styles.segmentOption,
+                active && {
+                  backgroundColor: activeBg,
+                  borderColor: option.key === 'ALL' ? colors.borderStrong : 'transparent',
+                },
+              ]}
+            >
+              <Text
+                style={[
+                  styles.segmentLabel,
+                  { color: active ? activeColor : colors.textSecondary },
+                ]}
+              >
+                {option.label}
+              </Text>
+            </Pressable>
+          );
+        })}
       </View>
+
       <ActivitiesMap
         activities={mapActivities}
         userId={user?._id}
@@ -231,8 +330,14 @@ export default function HomeScreen() {
         onToggleParticipation={(activity) => void toggleParticipation(activity)}
       />
 
+      {/* Próximas actividades */}
       <View style={styles.sectionHeading}>
-        <Text style={[styles.sectionTitle, { color: colors.text }]}>Próximas actividades</Text>
+        <View style={styles.mapHeading}>
+          <Text style={[styles.sectionTitle, { color: colors.text }]}>Próximas actividades</Text>
+          <Text style={[styles.mapHint, { color: colors.textSecondary }]}>
+            Quedadas activas y eventos destacados en tu comunidad.
+          </Text>
+        </View>
       </View>
       {featuredActivities.length ? (
         featuredActivities.map((activity) => (
@@ -265,47 +370,112 @@ export default function HomeScreen() {
         onPress={() => router.push('/activities')}
       />
 
-      <View style={styles.themeRow}>
-        <Text style={[styles.themeLabel, { color: colors.text }]}>Apariencia</Text>
+      {/* Preferencia de apariencia */}
+      <AppCard style={styles.themeCard}>
+        <Text style={[styles.themeLabel, { color: colors.textVariant }]}>APARIENCIA</Text>
         <View
           style={[
-            styles.themePicker,
-            { borderColor: colors.border, backgroundColor: colors.surface },
+            styles.segmented,
+            { backgroundColor: colors.surfaceAlt, borderColor: colors.borderStrong },
           ]}
         >
-          <Picker
-            accessibilityLabel="Seleccionar tema de la aplicación"
-            selectedValue={mode}
-            enabled={!themeSaving && themeLoaded}
-            onValueChange={(value: ThemeMode) => void changeTheme(value)}
-            style={{ color: colors.text }}
-          >
-            <Picker.Item label="Según sistema" value="system" />
-            <Picker.Item label="Claro" value="light" />
-            <Picker.Item label="Oscuro" value="dark" />
-          </Picker>
+          {(
+            [
+              { key: 'dark', label: 'Oscuro' },
+              { key: 'light', label: 'Claro' },
+              { key: 'system', label: 'Sistema' },
+            ] as const
+          ).map((option) => {
+            const active = mode === option.key;
+            return (
+              <Pressable
+                key={option.key}
+                accessibilityRole="button"
+                accessibilityState={{ selected: active, disabled: themeSaving || !themeLoaded }}
+                disabled={themeSaving || !themeLoaded}
+                onPress={() => void changeTheme(option.key)}
+                style={[
+                  styles.segmentOption,
+                  active && { backgroundColor: colors.primary },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.segmentLabel,
+                    { color: active ? colors.onPrimary : colors.textSecondary },
+                  ]}
+                >
+                  {option.label}
+                </Text>
+              </Pressable>
+            );
+          })}
         </View>
-      </View>
+      </AppCard>
     </ScreenWrapper>
   );
 }
 
 const styles = StyleSheet.create({
-  statsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
-  statCard: { flex: 1, gap: 6 },
-  statValue: { fontSize: 28, fontWeight: '700' },
-  statLabel: { fontSize: 13 },
+  heroCard: {
+    borderRadius: radii.xl,
+    gap: 12,
+  },
+  heroTitle: {
+    fontSize: 28,
+    fontWeight: '700',
+    letterSpacing: -0.6,
+  },
+  heroDesc: {
+    fontSize: 14,
+    lineHeight: 20,
+  },
+  heroActions: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginTop: 2,
+  },
+  statsRow: { flexDirection: 'row', gap: 10, marginTop: 4 },
+  statCard: {
+    flex: 1,
+    paddingHorizontal: 12,
+    paddingVertical: 11,
+    borderRadius: radii.md,
+    borderWidth: 1,
+    gap: 4,
+  },
+  statLabel: { fontSize: 10, fontWeight: '700', letterSpacing: 0.6 },
+  statValue: { fontSize: 24, fontWeight: '700' },
   sectionHeading: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 10,
     marginTop: 4,
   },
-  sectionTitle: { fontSize: 19, fontWeight: '700' },
-  mapHeading: { flex: 1, gap: 4 },
-  mapHint: { fontSize: 12 },
+  sectionTitle: { fontSize: 19, fontWeight: '700', letterSpacing: -0.3 },
+  mapHeading: { flex: 1, gap: 2 },
+  mapHint: { fontSize: 13 },
+  segmented: {
+    flexDirection: 'row',
+    padding: 4,
+    borderRadius: radii.pill,
+    borderWidth: 1,
+    gap: 4,
+  },
+  segmentOption: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 8,
+    paddingHorizontal: 10,
+    borderRadius: radii.pill,
+    borderWidth: 1,
+    borderColor: 'transparent',
+  },
+  segmentLabel: { fontSize: 12, fontWeight: '700' },
   emptyText: { textAlign: 'center', fontSize: 14 },
-  themeRow: { gap: 6 },
-  themeLabel: { fontSize: 14, fontWeight: '600' },
-  themePicker: { borderWidth: 1, borderRadius: 10, overflow: 'hidden' },
+  themeCard: { gap: 10 },
+  themeLabel: { fontSize: 11, fontWeight: '700', letterSpacing: 0.6 },
 });

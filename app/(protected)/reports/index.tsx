@@ -10,6 +10,7 @@ import { AppInput } from '../../../src/components/ui/AppInput';
 import { EmptyView, ErrorView, LoadingView } from '../../../src/components/ui/StateViews';
 import { useToast } from '../../../src/context/ToastContext';
 import { useTheme } from '../../../src/context/ThemeContext';
+import { radii } from '../../../src/config/theme';
 import { useRequireRole } from '../../../src/hooks/useRequireRole';
 import { useDebounce } from '../../../src/hooks/useDebounce';
 import type { Report, ReportReason, ReportStatus, ReportTargetType } from '../../../src/models';
@@ -189,10 +190,11 @@ export default function ReportsScreen() {
         }}
         returnKeyType="search"
       />
-      <View style={[styles.pickerWrap, { borderColor: colors.border, backgroundColor: colors.surface }]}>
+      <View style={[styles.pickerWrap, { borderColor: colors.borderStrong, backgroundColor: colors.surfaceAlt }]}>
         <Picker
           accessibilityLabel="Filtrar por estado"
           selectedValue={status}
+          dropdownIconColor={colors.textSecondary}
           style={{ color: colors.text }}
           onValueChange={(value: string) =>
             router.setParams({ status: value || undefined, page: '1' })
@@ -203,10 +205,11 @@ export default function ReportsScreen() {
         </Picker>
       </View>
       <View style={styles.filters}>
-        <View style={[styles.pickerWrap, { borderColor: colors.border, backgroundColor: colors.surface }]}>
+        <View style={[styles.pickerWrap, { borderColor: colors.borderStrong, backgroundColor: colors.surfaceAlt }]}>
           <Picker
             accessibilityLabel="Filtrar por motivo"
             selectedValue={reason}
+            dropdownIconColor={colors.textSecondary}
             style={{ color: colors.text }}
             onValueChange={(value: string) =>
               router.setParams({ reason: value || undefined, page: '1' })
@@ -216,10 +219,11 @@ export default function ReportsScreen() {
             {REPORT_REASONS.map((item) => <Picker.Item key={item} label={item} value={item} />)}
           </Picker>
         </View>
-        <View style={[styles.pickerWrap, { borderColor: colors.border, backgroundColor: colors.surface }]}>
+        <View style={[styles.pickerWrap, { borderColor: colors.borderStrong, backgroundColor: colors.surfaceAlt }]}>
           <Picker
             accessibilityLabel="Filtrar por tipo de objetivo"
             selectedValue={targetType}
+            dropdownIconColor={colors.textSecondary}
             style={{ color: colors.text }}
             onValueChange={(value: string) =>
               router.setParams({ targetType: value || undefined, page: '1' })
@@ -231,20 +235,26 @@ export default function ReportsScreen() {
         </View>
       </View>
       <View style={styles.switchRow}>
-        <Text style={[styles.switchLabel, { color: colors.text }]}>Ver archivadas</Text>
+        <Text style={[styles.switchLabel, { color: colors.textVariant }]}>Ver archivadas</Text>
         <Switch
           accessibilityLabel="Ver denuncias archivadas"
           value={showDeleted}
           onValueChange={(value) => router.setParams({ showDeleted: value ? 'true' : undefined, page: '1' })}
-          trackColor={{ true: colors.primary }}
+          trackColor={{ false: colors.surfaceHighest, true: colors.primary }}
         />
       </View>
       {selectedIds.length ? (
-        <View style={styles.bulkActions}>
+        <View
+          style={[
+            styles.bulkActions,
+            { backgroundColor: colors.primaryLight, borderColor: colors.primaryBorder },
+          ]}
+        >
           <Text style={[styles.selectedLabel, { color: colors.text }]}>{selectedIds.length} seleccionadas</Text>
           <AppButton
             title="Archivar selección"
             variant="secondary"
+            size="sm"
             loading={busyId === 'bulk'}
             onPress={() => confirmAction(
               'Archivar denuncias',
@@ -255,6 +265,7 @@ export default function ReportsScreen() {
           <AppButton
             title="Eliminar selección"
             variant="danger"
+            size="sm"
             loading={busyId === 'bulk'}
             onPress={() => confirmAction(
               'Eliminar denuncias',
@@ -346,7 +357,12 @@ const styles = StyleSheet.create({
   },
   switchRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   switchLabel: { fontSize: 14, fontWeight: '600' },
-  bulkActions: { gap: 8 },
+  bulkActions: {
+    gap: 8,
+    padding: 12,
+    borderRadius: radii.md,
+    borderWidth: 1,
+  },
   selectedLabel: { fontWeight: '600' },
   list: { flex: 1 },
   listContent: { flexGrow: 1, paddingBottom: 24 },

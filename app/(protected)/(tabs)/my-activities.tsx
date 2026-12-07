@@ -222,15 +222,15 @@ export default function MyActivitiesScreen() {
                   style={[
                     styles.filterChip,
                     {
-                      borderColor: active ? colors.primary : colors.border,
-                      backgroundColor: active ? colors.primary : colors.surface,
+                      borderColor: active ? colors.primary : colors.borderStrong,
+                      backgroundColor: active ? colors.primary : colors.surfaceAlt,
                     },
                   ]}
                 >
                   <Text
                     style={[
                       styles.filterChipText,
-                      { color: active ? '#FFFFFF' : colors.text },
+                      { color: active ? colors.onPrimary : colors.textVariant },
                     ]}
                   >
                     {option.label}
@@ -255,7 +255,7 @@ export default function MyActivitiesScreen() {
             </Text>
             {selectedDate ? (
               <Pressable onPress={() => setSelectedDate(null)}>
-                <Text style={[styles.resetLink, { color: colors.primary }]}>Mostrar todas</Text>
+                <Text style={[styles.resetLink, { color: colors.primarySoft }]}>Mostrar todas</Text>
               </Pressable>
             ) : null}
           </View>

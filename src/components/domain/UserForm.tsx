@@ -118,9 +118,14 @@ export function UserForm({ userId }: { userId?: string }) {
         autoComplete="email"
       />
       <View style={styles.field}>
-        <Text style={[styles.label, { color: colors.text }]}>Rol</Text>
-        <View style={[styles.pickerWrap, { borderColor: colors.border, backgroundColor: colors.surface }]}>
-          <Picker style={{ color: colors.text }} selectedValue={role} onValueChange={(value: UserRole) => setRole(value)}>
+        <Text style={[styles.label, { color: colors.textVariant }]}>Rol</Text>
+        <View style={[styles.pickerWrap, { borderColor: colors.borderStrong, backgroundColor: colors.surfaceAlt }]}>
+          <Picker
+            style={{ color: colors.text }}
+            dropdownIconColor={colors.textSecondary}
+            selectedValue={role}
+            onValueChange={(value: UserRole) => setRole(value)}
+          >
             {ROLES.map((item) => <Picker.Item key={item} label={item} value={item} />)}
           </Picker>
         </View>

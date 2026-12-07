@@ -385,8 +385,8 @@ export function ActivityForm({ activityId }: ActivityFormProps) {
         style={styles.multiline}
       />
       <View style={styles.field}>
-        <Text style={[styles.label, { color: colors.text }]}>Categoría</Text>
-        <View style={[styles.pickerWrap, { borderColor: colors.border, backgroundColor: colors.surface }]}>
+        <Text style={[styles.label, { color: colors.textVariant }]}>Categoría</Text>
+        <View style={[styles.pickerWrap, { borderColor: colors.borderStrong, backgroundColor: colors.surfaceAlt }]}>
           <Picker
             selectedValue={category}
             onValueChange={(value: string) => {
@@ -394,6 +394,7 @@ export function ActivityForm({ activityId }: ActivityFormProps) {
               const found = categories.find((item) => item.slug === value);
               setSubcategory(found?.subcategories[0]?.slug ?? '');
             }}
+            dropdownIconColor={colors.textSecondary}
             style={[styles.picker, { color: colors.text }]}
           >
             {categories.length === 0 ? (
@@ -432,12 +433,13 @@ export function ActivityForm({ activityId }: ActivityFormProps) {
         </View>
       ) : null}
       <View style={styles.field}>
-        <Text style={[styles.label, { color: colors.text }]}>Subcategoría</Text>
-        <View style={[styles.pickerWrap, { borderColor: colors.border, backgroundColor: colors.surface }]}>
+        <Text style={[styles.label, { color: colors.textVariant }]}>Subcategoría</Text>
+        <View style={[styles.pickerWrap, { borderColor: colors.borderStrong, backgroundColor: colors.surfaceAlt }]}>
           <Picker
             selectedValue={subcategory}
             enabled={Boolean(selectedCategory)}
             onValueChange={(value: string) => setSubcategory(value)}
+            dropdownIconColor={colors.textSecondary}
             style={[styles.picker, { color: colors.text }]}
           >
             {!selectedCategory?.subcategories.length ? (
@@ -450,11 +452,12 @@ export function ActivityForm({ activityId }: ActivityFormProps) {
         </View>
       </View>
       <View style={styles.field}>
-        <Text style={[styles.label, { color: colors.text }]}>Modalidad</Text>
-        <View style={[styles.pickerWrap, { borderColor: colors.border, backgroundColor: colors.surface }]}>
+        <Text style={[styles.label, { color: colors.textVariant }]}>Modalidad</Text>
+        <View style={[styles.pickerWrap, { borderColor: colors.borderStrong, backgroundColor: colors.surfaceAlt }]}>
           <Picker
             selectedValue={modality}
             onValueChange={(value: Modality) => setModality(value)}
+            dropdownIconColor={colors.textSecondary}
             style={[styles.picker, { color: colors.text }]}
           >
             {MODALITIES.map((item) => (
@@ -475,7 +478,7 @@ export function ActivityForm({ activityId }: ActivityFormProps) {
       />
       <AppButton title="Buscar dirección" variant="secondary" onPress={() => void handleAddressSearch()} loading={loadingSuggestions} disabled={address.trim().length < 3} />
       {coordinates ? (
-        <Text style={[styles.selectedAddress, { color: colors.primary }]}>Ubicación seleccionada</Text>
+        <Text style={[styles.selectedAddress, { color: colors.tertiary }]}>✓ Ubicación seleccionada</Text>
       ) : address.trim().length >= 3 ? (
         <Text style={[styles.locationHint, { color: colors.textSecondary }]}>
           Busca una dirección o selecciona un punto en el mapa para guardar sus coordenadas.
@@ -496,7 +499,7 @@ export function ActivityForm({ activityId }: ActivityFormProps) {
             setSuggestions([]);
             setSuggestionError(null);
           }}
-          style={[styles.suggestion, { borderColor: colors.border, backgroundColor: colors.surface }]}
+          style={[styles.suggestion, { borderColor: colors.borderStrong, backgroundColor: colors.surface }]}
         >
           <Text style={[styles.suggestionText, { color: colors.text }]}>{suggestion.label}</Text>
         </Pressable>
@@ -517,36 +520,44 @@ export function ActivityForm({ activityId }: ActivityFormProps) {
         />
       ) : null}
       <View style={styles.switchRow}>
-        <Text style={[styles.label, { color: colors.text }]}>¿Es una ubicación de tienda?</Text>
-        <Switch value={isStoreLocation} onValueChange={(value) => setIsStoreLocation(Boolean(value))} />
+        <Text style={[styles.label, { color: colors.textVariant }]}>¿Es una ubicación de tienda?</Text>
+        <Switch
+          value={isStoreLocation}
+          onValueChange={(value) => setIsStoreLocation(Boolean(value))}
+          trackColor={{ false: colors.surfaceHighest, true: colors.primary }}
+        />
       </View>
 
       <View style={styles.dateSection}>
-        <Text style={[styles.label, { color: colors.text }]}>Inicio</Text>
+        <Text style={[styles.label, { color: colors.textVariant }]}>Inicio</Text>
         <View style={styles.dateActions}>
           <AppButton
             title={formatDateTime(startTime)}
             variant="secondary"
+            size="sm"
             onPress={() => setDatePicker({ target: 'start', mode: 'date' })}
           />
           <AppButton
             title="Hora"
             variant="ghost"
+            size="sm"
             onPress={() => setDatePicker({ target: 'start', mode: 'time' })}
           />
         </View>
       </View>
       <View style={styles.dateSection}>
-        <Text style={[styles.label, { color: colors.text }]}>Fin</Text>
+        <Text style={[styles.label, { color: colors.textVariant }]}>Fin</Text>
         <View style={styles.dateActions}>
           <AppButton
             title={formatDateTime(endTime)}
             variant="secondary"
+            size="sm"
             onPress={() => setDatePicker({ target: 'end', mode: 'date' })}
           />
           <AppButton
             title="Hora"
             variant="ghost"
+            size="sm"
             onPress={() => setDatePicker({ target: 'end', mode: 'time' })}
           />
         </View>
