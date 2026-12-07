@@ -1,11 +1,13 @@
+import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { radii } from '../../config/theme';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
 
 export function AdminMenu() {
-  const { colors } = useTheme();
+  const { colors, isDark, toggleTheme } = useTheme();
   const router = useRouter();
   const { logout } = useAuth();
   const [loggingOut, setLoggingOut] = useState(false);
@@ -27,26 +29,58 @@ export function AdminMenu() {
     <View style={styles.container}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Cerrar sesión"
-        accessibilityState={{ disabled: loggingOut, busy: loggingOut }}
-        disabled={loggingOut}
-        hitSlop={10}
-        onPress={() => void handleLogout()}
+        accessibilityLabel={isDark ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro'}
+        hitSlop={8}
+        onPress={() => void toggleTheme()}
         style={({ pressed }) => [
-          styles.link,
-          { backgroundColor: colors.surface, borderColor: colors.danger },
+          styles.iconBtn,
+          { backgroundColor: colors.surfaceAlt, borderColor: colors.border },
           pressed && styles.pressed,
         ]}
       >
-        <Text style={[styles.text, { color: colors.danger }]}>{loggingOut ? 'Saliendo…' : 'Salir'}</Text>
+        <Ionicons
+          name={isDark ? 'sunny-outline' : 'moon-outline'}
+          size={15}
+          color={colors.textVariant}
+        />
+      </Pressable>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Cerrar sesión"
+        accessibilityState={{ disabled: loggingOut, busy: loggingOut }}
+        disabled={loggingOut}
+        hitSlop={8}
+        onPress={() => void handleLogout()}
+        style={({ pressed }) => [
+          styles.link,
+          { backgroundColor: colors.dangerLight, borderColor: colors.dangerBorder },
+          pressed && styles.pressed,
+        ]}
+      >
+        <Text style={[styles.text, { color: colors.danger }]}>
+          {loggingOut ? 'Saliendo…' : 'Salir'}
+        </Text>
       </Pressable>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flexDirection: 'row', alignItems: 'center', gap: 4, marginRight: 10 },
-  link: { paddingHorizontal: 8, paddingVertical: 5, borderWidth: 1, borderRadius: 14 },
-  text: { fontSize: 11, fontWeight: '700' },
-  pressed: { opacity: 0.75 },
+  container: { flexDirection: 'row', alignItems: 'center', gap: 8, marginRight: 12 },
+  iconBtn: {
+    width: 32,
+    height: 32,
+    borderRadius: radii.pill,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  link: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderWidth: 1,
+    borderRadius: radii.pill,
+  },
+  text: { fontSize: 12, fontWeight: '700', letterSpacing: 0.2 },
+  pressed: { opacity: 0.78 },
 });

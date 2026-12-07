@@ -72,9 +72,14 @@ export function ReportCreateForm() {
         <Text style={[styles.selectedActivity, { color: colors.text }]}>Actividad denunciada: {presetTitle || 'Actividad seleccionada'}</Text>
       ) : null}
       {!hasPresetActivity ? <View style={styles.field}>
-        <Text style={[styles.label, { color: colors.text }]}>Tipo de objetivo</Text>
-        <View style={[styles.pickerWrap, { borderColor: colors.border, backgroundColor: colors.surface }]}>
-          <Picker style={{ color: colors.text }} selectedValue={targetType} onValueChange={(value: TargetType) => setTargetType(value)}>
+        <Text style={[styles.label, { color: colors.textVariant }]}>Tipo de objetivo</Text>
+        <View style={[styles.pickerWrap, { borderColor: colors.borderStrong, backgroundColor: colors.surfaceAlt }]}>
+          <Picker
+            style={{ color: colors.text }}
+            dropdownIconColor={colors.textSecondary}
+            selectedValue={targetType}
+            onValueChange={(value: TargetType) => setTargetType(value)}
+          >
             {TARGET_TYPES.map((type) => <Picker.Item key={type} label={type} value={type} />)}
           </Picker>
         </View>
@@ -87,15 +92,20 @@ export function ReportCreateForm() {
         placeholder="ID del usuario o actividad"
       /> : null}
       <View style={styles.field}>
-        <Text style={[styles.label, { color: colors.text }]}>Motivo</Text>
-        <View style={[styles.pickerWrap, { borderColor: colors.border, backgroundColor: colors.surface }]}>
-          <Picker style={{ color: colors.text }} selectedValue={reason} onValueChange={(value: ReportReason) => setReason(value)}>
+        <Text style={[styles.label, { color: colors.textVariant }]}>Motivo</Text>
+        <View style={[styles.pickerWrap, { borderColor: colors.borderStrong, backgroundColor: colors.surfaceAlt }]}>
+          <Picker
+            style={{ color: colors.text }}
+            dropdownIconColor={colors.textSecondary}
+            selectedValue={reason}
+            onValueChange={(value: ReportReason) => setReason(value)}
+          >
             {REPORT_REASONS.map((item) => <Picker.Item key={item} label={item} value={item} />)}
           </Picker>
         </View>
       </View>
       <View style={styles.field}>
-        <Text style={[styles.label, { color: colors.text }]}>Descripción</Text>
+        <Text style={[styles.label, { color: colors.textVariant }]}>Descripción</Text>
         <TextInput
           accessibilityLabel="Descripción"
           value={description}
@@ -106,7 +116,14 @@ export function ReportCreateForm() {
           multiline
           maxLength={1000}
           textAlignVertical="top"
-          style={[styles.multiline, { borderColor: colors.border, color: colors.text, backgroundColor: colors.surface }]}
+          style={[
+            styles.multiline,
+            {
+              borderColor: colors.borderStrong,
+              color: colors.text,
+              backgroundColor: colors.surfaceAlt,
+            },
+          ]}
           placeholder="Explica el motivo de la denuncia"
           placeholderTextColor={colors.textSecondary}
         />

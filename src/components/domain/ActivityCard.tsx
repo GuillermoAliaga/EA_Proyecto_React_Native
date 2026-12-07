@@ -1,7 +1,9 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { radii } from '../../config/theme';
 import type { Activity, UserRole } from '../../models';
 import { useTheme } from '../../context/ThemeContext';
 import { AppBadge } from '../ui/AppBadge';
+import type { BadgeVariant } from '../ui/AppBadge';
 import { AppButton } from '../ui/AppButton';
 import { AppCard } from '../ui/AppCard';
 import { categoryLabel, subcategoryLabel } from '../../utils/category-labels';
@@ -48,6 +50,12 @@ function truncate(text: string, length = 140): string {
   return text.length > length ? `${text.slice(0, length).trimEnd()}…` : text;
 }
 
+function statusBadgeVariant(activity: Activity): BadgeVariant {
+  if (activity.deleted || activity.status === 'CANCELLED') return 'danger';
+  if (activity.status === 'OPEN') return 'mint';
+  return 'default';
+}
+
 export function ActivityCard({
   activity,
   role,
@@ -71,116 +79,222 @@ export function ActivityCard({
   const isEnrolled = Boolean(
     userId && activity.participants.some((participant) => participant.userId === userId),
   );
+  const isFull = participantCount >= maxParticipants || activity.status === 'FULL';
   const hasOpenSpots =
     activity.status === 'OPEN' && participantCount < maxParticipants && !activity.deleted;
+  const isLeisure = activity.category.toUpperCase() === 'LEISURE';
+  const categoryVariant: BadgeVariant = isLeisure ? 'leisure' : 'sport';
 
   return (
-    <AppCard style={styles.card}>
-      <View style={styles.titleRow}>
-        {role === 'ADMIN' && onSelect ? (
-          <Pressable
-            accessibilityRole="checkbox"
-            accessibilityState={{ checked: selected }}
-            onPress={onSelect}
-            style={[
-              styles.checkbox,
-              { borderColor: colors.textSecondary },
-              selected && { backgroundColor: colors.primary, borderColor: colors.primary },
-            ]}
-          >
-            <Text style={[styles.checkboxText, { color: colors.surface }]}>{selected ? '✓' : ''}</Text>
-          </Pressable>
-        ) : null}
-        <Text style={[styles.title, { color: colors.text }]}>{activity.title}</Text>
-        <AppBadge label={activity.deleted ? 'Archivada' : activity.status} />
+    <AppCard style={styles.card} accentColor={isLeisure ? colors.secondary : colors.primary}>
+      <View style={styles.topRow}>
+        <View style={styles.badges}>
+          {role === 'ADMIN' && onSelect ? (
+            <Pressable
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: selected }}
+              onPress={onSelect}
+              style={[
+                styles.checkbox,
+                { borderColor: colors.borderStrong, backgroundColor: colors.surfaceAlt },
+                selected && { backgroundColor: colors.primary, borderColor: colors.primary },
+              ]}
+            >
+              <Text style={[styles.checkboxText, { color: colors.onPrimary }]}>
+                {selected ? '✓' : ''}
+              </Text>
+            </Pressable>
+          ) : null}
+          <AppBadge label={categoryLabel(activity.category)} variant={categoryVariant} />
+          <AppBadge label={subcategoryLabel(activity.subcategory)} variant={categoryVariant} />
+        </View>
+        <View
+          style={[
+            styles.pricePill,
+            { backgroundColor: colors.surfaceAlt, borderColor: colors.border },
+          ]}
+        >
+          <Text style={[styles.price, { color: colors.text }]}>
+            {formatPrice(activity.pricing.price)}
+          </Text>
+        </View>
       </View>
 
+      <Text style={[styles.title, { color: colors.text }]}>{activity.title}</Text>
+
       <View style={styles.badges}>
-        <AppBadge label={categoryLabel(activity.category)} />
-        <AppBadge label={subcategoryLabel(activity.subcategory)} />
+        <AppBadge
+          label={activity.deleted ? 'Archivada' : activity.status}
+          variant={statusBadgeVariant(activity)}
+          dot={activity.status === 'OPEN' && !activity.deleted}
+        />
         <AppBadge label={activity.modality} />
-        {showLastSpots ? (
-          <View accessibilityLabel="Últimas plazas" style={styles.lastSpotsBadge}>
-            <Text style={styles.lastSpotsLabel}>Últimas plazas</Text>
+        {activity.location.isStoreLocation ? <AppBadge label="Tienda" variant="mint" /> : null}
+        {showLastSpots ? <AppBadge label="Últimas plazas" variant="warning" /> : null}
+      </View>
+
+      <Text style={[styles.description, { color: colors.textSecondary }]}>
+        {truncate(activity.description)}
+      </Text>
+
+      <View
+        style={[
+          styles.metaStack,
+          { backgroundColor: colors.surfaceAlt, borderColor: colors.border },
+        ]}
+      >
+        <View style={styles.metaRow}>
+          <Text style={[styles.metaLabel, { color: colors.textSecondary }]}>
+            {activity.location.isStoreLocation ? 'TIENDA' : 'LUGAR'}
+          </Text>
+          <Text numberOfLines={1} style={[styles.metaValue, { color: colors.text }]}>
+            {activity.location.addressName}
+          </Text>
+        </View>
+        <View style={styles.metaRow}>
+          <Text style={[styles.metaLabel, { color: colors.textSecondary }]}>HORARIO</Text>
+          <Text numberOfLines={1} ellipsizeMode="tail" style={[styles.metaValue, { color: colors.text }]}>
+            {formatSchedule(activity.schedule.startTime, activity.schedule.endTime)}
+          </Text>
+        </View>
+        <View style={styles.metaRow}>
+          <Text style={[styles.metaLabel, { color: colors.textSecondary }]}>PLAZAS</Text>
+          <AppBadge
+            label={`${participantCount}/${maxParticipants} plazas`}
+            variant={isFull ? 'default' : 'mint'}
+            dot={!isFull}
+          />
+        </View>
+      </View>
+
+      <View style={[styles.footer, { borderTopColor: colors.border }]}>
+        {role === 'USER' && isEnrolled ? (
+          <View style={styles.enrolledRow}>
+            <AppBadge label="Inscrito" variant="mint" dot />
+            {onLeave && activity.status !== 'COMPLETED' && activity.status !== 'CANCELLED' ? (
+              <AppButton
+                title="Desapuntarme"
+                variant="danger"
+                size="sm"
+                onPress={onLeave}
+                loading={busy}
+              />
+            ) : null}
+          </View>
+        ) : role === 'USER' && hasOpenSpots ? (
+          <AppButton
+            title="Inscribirse"
+            variant={isLeisure ? 'leisure' : 'primary'}
+            onPress={onJoin}
+            loading={busy}
+            disabled={busy}
+          />
+        ) : null}
+
+        {onReport && !activity.deleted ? (
+          <AppButton
+            title="Denunciar actividad"
+            variant="ghost"
+            size="sm"
+            onPress={onReport}
+          />
+        ) : null}
+
+        {role === 'ADMIN' ? (
+          <View style={styles.actions}>
+            <AppButton title="Editar" variant="secondary" size="sm" onPress={onEdit} />
+            {activity.deleted ? (
+              <AppButton
+                title="Restaurar"
+                variant="mint"
+                size="sm"
+                onPress={onRestore}
+                loading={busy}
+              />
+            ) : (
+              <AppButton
+                title="Archivar"
+                variant="secondary"
+                size="sm"
+                onPress={onArchive}
+                loading={busy}
+              />
+            )}
+            <AppButton
+              title="Eliminar"
+              variant="danger"
+              size="sm"
+              onPress={onDelete}
+              loading={busy}
+            />
           </View>
         ) : null}
       </View>
-
-      <Text style={[styles.description, { color: colors.text }]}>{truncate(activity.description)}</Text>
-      <Text style={[styles.detail, { color: colors.textSecondary }]}>{activity.location.addressName}</Text>
-      <Text
-        numberOfLines={1}
-        ellipsizeMode="tail"
-        style={[styles.schedule, { color: colors.textSecondary }]}
-      >
-        {formatSchedule(activity.schedule.startTime, activity.schedule.endTime)}
-      </Text>
-      <View style={styles.meta}>
-        <Text style={[styles.price, { color: colors.text }]}>{formatPrice(activity.pricing.price)}</Text>
-        <Text style={[styles.detail, { color: colors.textSecondary }]}>
-          Plazas: {participantCount}/{maxParticipants}
-        </Text>
-      </View>
-
-      {role === 'USER' && isEnrolled ? (
-        onLeave && activity.status !== 'COMPLETED' && activity.status !== 'CANCELLED' ? (
-          <AppButton title="Desapuntarme" variant="secondary" onPress={onLeave} loading={busy} />
-        ) : (
-          <AppButton title="Inscrito" variant="secondary" disabled />
-        )
-      ) : role === 'USER' && hasOpenSpots ? (
-        <AppButton title="Inscribirse" onPress={onJoin} loading={busy} disabled={busy} />
-      ) : null}
-
-      {onReport && !activity.deleted ? (
-        <AppButton title="Denunciar actividad" variant="ghost" onPress={onReport} />
-      ) : null}
-
-      {role === 'ADMIN' ? (
-        <View style={styles.actions}>
-          <AppButton title="Editar" variant="secondary" onPress={onEdit} />
-          {activity.deleted ? (
-            <AppButton title="Restaurar" variant="secondary" onPress={onRestore} loading={busy} />
-          ) : (
-            <AppButton title="Archivar" variant="ghost" onPress={onArchive} loading={busy} />
-          )}
-          <AppButton title="Eliminar" variant="danger" onPress={onDelete} loading={busy} />
-        </View>
-      ) : null}
     </AppCard>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { gap: 10 },
-  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  title: { flex: 1, fontSize: 17, fontWeight: '700' },
+  card: { gap: 11 },
+  topRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  title: { fontSize: 18, fontWeight: '700', letterSpacing: -0.25 },
   checkbox: {
     width: 24,
     height: 24,
-    textAlign: 'center',
-    textAlignVertical: 'center',
     borderWidth: 1,
-    borderRadius: 5,
+    borderRadius: radii.sm,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  checkboxText: { fontWeight: '700' },
-  badges: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  lastSpotsBadge: {
-    alignSelf: 'flex-start',
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 20,
-    backgroundColor: '#fef3c7',
+  checkboxText: { fontWeight: '700', fontSize: 13 },
+  badges: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
+  pricePill: {
+    paddingHorizontal: 11,
+    paddingVertical: 4,
+    borderRadius: radii.pill,
     borderWidth: 1,
-    borderColor: '#f59e0b',
   },
-  lastSpotsLabel: { color: '#92400e', fontSize: 12, fontWeight: '800' },
+  price: { fontSize: 13, fontWeight: '700' },
   description: { fontSize: 14, lineHeight: 20 },
-  detail: { fontSize: 13 },
-  schedule: { flexShrink: 1, fontSize: 13 },
-  meta: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  price: { fontSize: 15, fontWeight: '700' },
+  metaStack: {
+    gap: 7,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderRadius: radii.md,
+    borderWidth: 1,
+  },
+  metaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+  },
+  metaLabel: {
+    fontSize: 11,
+    fontWeight: '700',
+    letterSpacing: 0.45,
+  },
+  metaValue: {
+    flex: 1,
+    textAlign: 'right',
+    fontSize: 13,
+    fontWeight: '500',
+  },
+  footer: {
+    borderTopWidth: 1,
+    paddingTop: 10,
+    gap: 8,
+  },
+  enrolledRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
 });

@@ -1,15 +1,30 @@
 import { Stack } from 'expo-router';
+import { StatusBar } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { AuthProvider } from '../src/context/AuthContext';
+import { AuthProvider, useAuth } from '../src/context/AuthContext';
 import { ToastProvider } from '../src/context/ToastContext';
 import { LoadingView } from '../src/components/ui/StateViews';
-import { useAuth } from '../src/context/AuthContext';
-import { ThemeProvider } from '../src/context/ThemeContext';
+import { ThemeProvider, useTheme } from '../src/context/ThemeContext';
 
 function AppNavigator() {
   const { isInitializing } = useAuth();
-  if (isInitializing) return <LoadingView title="Comprobando sesión..." />;
-  return <Stack screenOptions={{ headerShown: false }} />;
+  const { colors, isDark } = useTheme();
+
+  return (
+    <>
+      <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
+      {isInitializing ? (
+        <LoadingView title="Comprobando sesión..." />
+      ) : (
+        <Stack
+          screenOptions={{
+            headerShown: false,
+            contentStyle: { backgroundColor: colors.background },
+          }}
+        />
+      )}
+    </>
+  );
 }
 
 export default function RootLayout() {
