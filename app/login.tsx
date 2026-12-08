@@ -3,6 +3,8 @@ import type { Href } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { ScreenWrapper } from '../src/components/layout/ScreenWrapper';
+import { GoogleAuthButton } from '../src/components/domain/GoogleAuthButton';
+import type { GoogleTokenPayload } from '../src/components/domain/GoogleAuthButton';
 import { AppBadge } from '../src/components/ui/AppBadge';
 import { AppButton } from '../src/components/ui/AppButton';
 import { AppCard } from '../src/components/ui/AppCard';
@@ -13,7 +15,7 @@ import { useToast } from '../src/context/ToastContext';
 import { useTheme } from '../src/context/ThemeContext';
 
 export default function LoginScreen() {
-  const { signIn, initializationError, retryInitialization } = useAuth();
+  const { signIn, signInWithGoogle, initializationError, retryInitialization } = useAuth();
   const { colors } = useTheme();
   const { redirect, registered } = useLocalSearchParams<{
     redirect?: string | string[];
@@ -33,6 +35,23 @@ export default function LoginScreen() {
     }
   }, [registered, showToast]);
 
+  const navigateAfterLogin = (role: string) => {
+    const redirectPath = Array.isArray(redirect) ? redirect[0] : redirect;
+    const safeRedirect =
+      redirectPath?.startsWith('/') &&
+      !redirectPath.startsWith('//') &&
+      !redirectPath.includes('://') &&
+      redirectPath !== '/login' &&
+      redirectPath !== '/register';
+    router.replace(
+      role === 'ADMIN'
+        ? '/(protected)/(tabs)'
+        : safeRedirect
+          ? (redirectPath as Href)
+          : '/',
+    );
+  };
+
   const handleLogin = async () => {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
       setError('Introduce un correo electrónico válido.');
@@ -47,22 +66,26 @@ export default function LoginScreen() {
     setError(null);
     try {
       const authenticatedUser = await signIn(email.trim(), password);
-      const redirectPath = Array.isArray(redirect) ? redirect[0] : redirect;
-      const safeRedirect =
-        redirectPath?.startsWith('/') &&
-        !redirectPath.startsWith('//') &&
-        !redirectPath.includes('://') &&
-        redirectPath !== '/login' &&
-        redirectPath !== '/register';
-      router.replace(
-        authenticatedUser.role === 'ADMIN'
-          ? '/(protected)/(tabs)'
-          : safeRedirect
-            ? (redirectPath as Href)
-            : '/',
-      );
+      navigateAfterLogin(authenticatedUser.role);
     } catch (loginError) {
       setError(loginError instanceof Error ? loginError.message : 'No se pudo iniciar sesión.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleGoogleLogin = async (tokens: GoogleTokenPayload) => {
+    setLoading(true);
+    setError(null);
+    try {
+      const authenticatedUser = await signInWithGoogle(tokens);
+      navigateAfterLogin(authenticatedUser.role);
+    } catch (loginError) {
+      setError(
+        loginError instanceof Error
+          ? loginError.message
+          : 'No se pudo iniciar sesión con Google.',
+      );
     } finally {
       setLoading(false);
     }
@@ -123,6 +146,26 @@ export default function LoginScreen() {
             loading={loading}
             disabled={loading}
           />
+        ) : null}
+        <AppButton
+          title="Entrar"
+          onPress={() => void handleLogin()}
+          loading={loading}
+          disabled={loading}
+        />
+        <View style={styles.divider}>
+          <View style={[styles.dividerLine, { backgroundColor: colors.border }]} />
+          <Text style={[styles.dividerText, { color: colors.textSecondary }]}>o continúa con</Text>
+          <View style={[styles.dividerLine, { backgroundColor: colors.border }]} />
+        </View>
+        <GoogleAuthButton
+          mode="signin"
+          loading={loading}
+          disabled={loading}
+          onToken={handleGoogleLogin}
+          onError={setError}
+        />
+        <Link href="/register" style={[styles.link, { color: colors.primary }]}>¿No tienes cuenta? Regístrate</Link>
         </AppCard>
 
         <Text style={[styles.footerText, { color: colors.textSecondary }]}>
@@ -137,6 +180,12 @@ export default function LoginScreen() {
 }
 
 const styles = StyleSheet.create({
+  form: { flex: 1, justifyContent: 'center', gap: 18, width: '100%', maxWidth: 480, alignSelf: 'center' },
+  link: { textAlign: 'center', fontWeight: '600' },
+  error: { fontSize: 14 },
+  divider: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  dividerLine: { flex: 1, height: 1 },
+  dividerText: { fontSize: 12, fontWeight: '600', textTransform: 'uppercase' },
   shell: {
     flex: 1,
     justifyContent: 'center',

@@ -68,7 +68,7 @@ function errorMessage(body: unknown, fallback: string): string {
 }
 
 function isAuthEndpoint(path: string): boolean {
-  return /^\/?auth\/(login|register|refresh|logout)(?:[/?#]|$)/.test(path);
+  return /^\/?auth\/(login|google|register|refresh|logout)(?:[/?#]|$)/.test(path);
 }
 
 async function refreshAccessToken(): Promise<unknown> {

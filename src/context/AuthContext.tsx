@@ -4,6 +4,7 @@ import type { User } from '../models/user.model';
 import {
   getCurrentAccessToken,
   login,
+  loginWithGoogle,
   logout as logoutService,
   restoreSession,
 } from '../services/auth.service';
@@ -16,6 +17,7 @@ interface AuthContextValue {
   isInitializing: boolean;
   initializationError: string | null;
   signIn: (email: string, password: string) => Promise<User>;
+  signInWithGoogle: (input: { credential?: string; accessToken?: string }) => Promise<User>;
   logout: () => Promise<void>;
   retryInitialization: () => Promise<void>;
 }
@@ -62,6 +64,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return authenticatedUser;
   }, []);
 
+  const signInWithGoogle = useCallback(
+    async (input: { credential?: string; accessToken?: string }) => {
+      const authenticatedUser = await loginWithGoogle(input);
+      setAccountRole(authenticatedUser.role);
+      setUser(userFacingRole(authenticatedUser));
+      setAccessToken(getCurrentAccessToken());
+      setInitializationError(null);
+      return authenticatedUser;
+    },
+    [],
+  );
+
   const logout = useCallback(async () => {
     try {
       await logoutService();
@@ -95,10 +109,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isInitializing,
       initializationError,
       signIn,
+      signInWithGoogle,
       logout,
       retryInitialization,
     }),
-    [user, accountRole, accessToken, isInitializing, initializationError, signIn, logout, retryInitialization],
+    [
+      user,
+      accountRole,
+      accessToken,
+      isInitializing,
+      initializationError,
+      signIn,
+      signInWithGoogle,
+      logout,
+      retryInitialization,
+    ],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

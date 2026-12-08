@@ -65,6 +65,24 @@ export async function login(email: string, password: string): Promise<User> {
   return user;
 }
 
+export async function loginWithGoogle(input: {
+  credential?: string;
+  accessToken?: string;
+}): Promise<User> {
+  await clearSessionTokens();
+
+  const response = await apiClient<unknown>('/auth/google', {
+    method: 'POST',
+    auth: false,
+    skipAuthRefresh: true,
+    body: input,
+  });
+  const payload = unwrapAuthPayload(response);
+  await persistPayloadTokens(payload);
+  const user = getUser(payload) ?? (await getCurrentUser());
+  return user;
+}
+
 export async function restoreSession(): Promise<User | null> {
   const storedRefreshToken = await getRefreshToken();
   try {

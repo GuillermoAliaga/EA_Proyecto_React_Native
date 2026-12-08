@@ -2,10 +2,13 @@ import { Link, router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { ScreenWrapper } from '../src/components/layout/ScreenWrapper';
+import { GoogleAuthButton } from '../src/components/domain/GoogleAuthButton';
+import type { GoogleTokenPayload } from '../src/components/domain/GoogleAuthButton';
 import { AppBadge } from '../src/components/ui/AppBadge';
 import { AppButton } from '../src/components/ui/AppButton';
 import { AppCard } from '../src/components/ui/AppCard';
 import { AppInput } from '../src/components/ui/AppInput';
+import { useAuth } from '../src/context/AuthContext';
 import { radii } from '../src/config/theme';
 import { register } from '../src/services/auth.service';
 import { useTheme } from '../src/context/ThemeContext';
@@ -14,6 +17,7 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function RegisterScreen() {
   const { colors } = useTheme();
+  const { signInWithGoogle } = useAuth();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -58,6 +62,23 @@ export default function RegisterScreen() {
         registrationError instanceof Error
           ? registrationError.message
           : 'No se pudo crear la cuenta.',
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleGoogleSignUp = async (tokens: GoogleTokenPayload) => {
+    setLoading(true);
+    setError(null);
+    try {
+      const authenticatedUser = await signInWithGoogle(tokens);
+      router.replace(authenticatedUser.role === 'ADMIN' ? '/(protected)/(tabs)' : '/');
+    } catch (googleError) {
+      setError(
+        googleError instanceof Error
+          ? googleError.message
+          : 'No se pudo iniciar sesión con Google.',
       );
     } finally {
       setLoading(false);
@@ -115,6 +136,29 @@ export default function RegisterScreen() {
             onPress={() => setAcceptedTerms((accepted) => !accepted)}
             style={styles.terms}
           >
+            {acceptedTerms ? <Text style={[styles.checkmark, { color: colors.surface }]}>✓</Text> : null}
+          </View>
+          <Text style={[styles.termsLabel, { color: colors.text }]}>Acepto los términos y condiciones</Text>
+        </Pressable>
+        {error ? <Text accessibilityRole="alert" style={[styles.error, { color: colors.danger }]}>{error}</Text> : null}
+        <AppButton
+          title="Registrarme"
+          onPress={() => void handleRegister()}
+          loading={loading}
+          disabled={loading}
+        />
+        <View style={styles.divider}>
+          <View style={[styles.dividerLine, { backgroundColor: colors.border }]} />
+          <Text style={[styles.dividerText, { color: colors.textSecondary }]}>o continúa con</Text>
+          <View style={[styles.dividerLine, { backgroundColor: colors.border }]} />
+        </View>
+        <GoogleAuthButton
+          mode="signup"
+          loading={loading}
+          disabled={loading}
+          onToken={handleGoogleSignUp}
+          onError={setError}
+        />
             <View
               style={[
                 styles.checkbox,
@@ -203,6 +247,12 @@ const styles = StyleSheet.create({
     borderRadius: radii.md,
     borderWidth: 1,
   },
+  checkmark: { fontWeight: '700' },
+  termsLabel: { flex: 1, fontSize: 14 },
+  error: { fontSize: 14 },
+  divider: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  dividerLine: { flex: 1, height: 1 },
+  dividerText: { fontSize: 12, fontWeight: '600', textTransform: 'uppercase' },
   error: { fontSize: 13, fontWeight: '500' },
   footerText: { textAlign: 'center', fontSize: 14 },
   link: { fontWeight: '700' },
