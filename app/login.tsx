@@ -146,26 +146,20 @@ export default function LoginScreen() {
             loading={loading}
             disabled={loading}
           />
-        ) : null}
-        <AppButton
-          title="Entrar"
-          onPress={() => void handleLogin()}
-          loading={loading}
-          disabled={loading}
-        />
-        <View style={styles.divider}>
-          <View style={[styles.dividerLine, { backgroundColor: colors.border }]} />
-          <Text style={[styles.dividerText, { color: colors.textSecondary }]}>o continúa con</Text>
-          <View style={[styles.dividerLine, { backgroundColor: colors.border }]} />
-        </View>
-        <GoogleAuthButton
-          mode="signin"
-          loading={loading}
-          disabled={loading}
-          onToken={handleGoogleLogin}
-          onError={setError}
-        />
-        <Link href="/register" style={[styles.link, { color: colors.primary }]}>¿No tienes cuenta? Regístrate</Link>
+          <View style={styles.divider}>
+            <View style={[styles.dividerLine, { backgroundColor: colors.border }]} />
+            <Text style={[styles.dividerText, { color: colors.textSecondary }]}>
+              o continúa con
+            </Text>
+            <View style={[styles.dividerLine, { backgroundColor: colors.border }]} />
+          </View>
+          <GoogleAuthButton
+            mode="signin"
+            loading={loading}
+            disabled={loading}
+            onToken={handleGoogleLogin}
+            onError={setError}
+          />
         </AppCard>
 
         <Text style={[styles.footerText, { color: colors.textSecondary }]}>
@@ -180,12 +174,6 @@ export default function LoginScreen() {
 }
 
 const styles = StyleSheet.create({
-  form: { flex: 1, justifyContent: 'center', gap: 18, width: '100%', maxWidth: 480, alignSelf: 'center' },
-  link: { textAlign: 'center', fontWeight: '600' },
-  error: { fontSize: 14 },
-  divider: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  dividerLine: { flex: 1, height: 1 },
-  dividerText: { fontSize: 12, fontWeight: '600', textTransform: 'uppercase' },
   shell: {
     flex: 1,
     justifyContent: 'center',
@@ -219,6 +207,9 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   error: { fontSize: 13, fontWeight: '500' },
+  divider: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  dividerLine: { flex: 1, height: 1 },
+  dividerText: { fontSize: 11, fontWeight: '700', letterSpacing: 0.6, textTransform: 'uppercase' },
   footerText: { textAlign: 'center', fontSize: 14 },
   link: { fontWeight: '700' },
 });

@@ -4,6 +4,7 @@ import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useRef } from 'react';
 import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { environment } from '../../config/environment';
+import { radii } from '../../config/theme';
 import { useTheme } from '../../context/ThemeContext';
 
 WebBrowser.maybeCompleteAuthSession();
@@ -97,8 +98,8 @@ function GoogleAuthButtonConfigured({
       style={({ pressed }) => [
         styles.button,
         {
-          backgroundColor: colors.surface,
-          borderColor: colors.border,
+          backgroundColor: colors.surfaceAlt,
+          borderColor: colors.borderStrong,
         },
         pressed && !isDisabled && styles.pressed,
         isDisabled && styles.disabled,
@@ -126,7 +127,7 @@ export function GoogleAuthButton(props: GoogleAuthButtonProps) {
         style={[
           styles.button,
           styles.disabled,
-          { backgroundColor: colors.surface, borderColor: colors.border },
+          { backgroundColor: colors.surfaceAlt, borderColor: colors.border },
         ]}
       >
         <View style={styles.content}>
@@ -144,10 +145,10 @@ export function GoogleAuthButton(props: GoogleAuthButtonProps) {
 
 const styles = StyleSheet.create({
   button: {
-    minHeight: 48,
-    paddingHorizontal: 18,
+    minHeight: 46,
+    paddingHorizontal: 20,
     paddingVertical: 11,
-    borderRadius: 10,
+    borderRadius: radii.pill,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',

@@ -136,29 +136,6 @@ export default function RegisterScreen() {
             onPress={() => setAcceptedTerms((accepted) => !accepted)}
             style={styles.terms}
           >
-            {acceptedTerms ? <Text style={[styles.checkmark, { color: colors.surface }]}>✓</Text> : null}
-          </View>
-          <Text style={[styles.termsLabel, { color: colors.text }]}>Acepto los términos y condiciones</Text>
-        </Pressable>
-        {error ? <Text accessibilityRole="alert" style={[styles.error, { color: colors.danger }]}>{error}</Text> : null}
-        <AppButton
-          title="Registrarme"
-          onPress={() => void handleRegister()}
-          loading={loading}
-          disabled={loading}
-        />
-        <View style={styles.divider}>
-          <View style={[styles.dividerLine, { backgroundColor: colors.border }]} />
-          <Text style={[styles.dividerText, { color: colors.textSecondary }]}>o continúa con</Text>
-          <View style={[styles.dividerLine, { backgroundColor: colors.border }]} />
-        </View>
-        <GoogleAuthButton
-          mode="signup"
-          loading={loading}
-          disabled={loading}
-          onToken={handleGoogleSignUp}
-          onError={setError}
-        />
             <View
               style={[
                 styles.checkbox,
@@ -191,6 +168,20 @@ export default function RegisterScreen() {
             onPress={() => void handleRegister()}
             loading={loading}
             disabled={loading}
+          />
+          <View style={styles.divider}>
+            <View style={[styles.dividerLine, { backgroundColor: colors.border }]} />
+            <Text style={[styles.dividerText, { color: colors.textSecondary }]}>
+              o continúa con
+            </Text>
+            <View style={[styles.dividerLine, { backgroundColor: colors.border }]} />
+          </View>
+          <GoogleAuthButton
+            mode="signup"
+            loading={loading}
+            disabled={loading}
+            onToken={handleGoogleSignUp}
+            onError={setError}
           />
         </AppCard>
 
@@ -247,13 +238,10 @@ const styles = StyleSheet.create({
     borderRadius: radii.md,
     borderWidth: 1,
   },
-  checkmark: { fontWeight: '700' },
-  termsLabel: { flex: 1, fontSize: 14 },
-  error: { fontSize: 14 },
+  error: { fontSize: 13, fontWeight: '500' },
   divider: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   dividerLine: { flex: 1, height: 1 },
-  dividerText: { fontSize: 12, fontWeight: '600', textTransform: 'uppercase' },
-  error: { fontSize: 13, fontWeight: '500' },
+  dividerText: { fontSize: 11, fontWeight: '700', letterSpacing: 0.6, textTransform: 'uppercase' },
   footerText: { textAlign: 'center', fontSize: 14 },
   link: { fontWeight: '700' },
 });
