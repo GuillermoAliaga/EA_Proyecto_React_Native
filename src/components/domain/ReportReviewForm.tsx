@@ -82,26 +82,38 @@ export function ReportReviewForm({ reportId }: { reportId: string }) {
       <AppInput label="Identificador del objetivo" value={report.targetId} editable={false} style={{ backgroundColor: colors.background, color: colors.textSecondary }} />
       <AppInput label="Motivo" value={report.reason} editable={false} style={{ backgroundColor: colors.background, color: colors.textSecondary }} />
       <View style={styles.field}>
-        <Text style={[styles.label, { color: colors.text }]}>Descripción original</Text>
+        <Text style={[styles.label, { color: colors.textVariant }]}>Descripción original</Text>
         <TextInput
           accessibilityLabel="Descripción original"
           value={report.description}
           editable={false}
           multiline
           textAlignVertical="top"
-          style={[styles.multiline, { borderColor: colors.border, color: colors.textSecondary, backgroundColor: colors.background }]}
+          style={[
+            styles.multiline,
+            {
+              borderColor: colors.border,
+              color: colors.textSecondary,
+              backgroundColor: colors.surface,
+            },
+          ]}
         />
       </View>
       <View style={styles.field}>
-        <Text style={[styles.label, { color: colors.text }]}>Estado</Text>
-        <View style={[styles.pickerWrap, { borderColor: colors.border, backgroundColor: colors.surface }]}>
-          <Picker style={{ color: colors.text }} selectedValue={status} onValueChange={(value: ReportStatus) => setStatus(value)}>
+        <Text style={[styles.label, { color: colors.textVariant }]}>Estado</Text>
+        <View style={[styles.pickerWrap, { borderColor: colors.borderStrong, backgroundColor: colors.surfaceAlt }]}>
+          <Picker
+            style={{ color: colors.text }}
+            dropdownIconColor={colors.textSecondary}
+            selectedValue={status}
+            onValueChange={(value: ReportStatus) => setStatus(value)}
+          >
             {REPORT_STATUSES.map((item) => <Picker.Item key={item} label={item} value={item} />)}
           </Picker>
         </View>
       </View>
       <View style={styles.field}>
-        <Text style={[styles.label, { color: colors.text }]}>Notas del administrador</Text>
+        <Text style={[styles.label, { color: colors.textVariant }]}>Notas del administrador</Text>
         <TextInput
           accessibilityLabel="Notas del administrador"
           value={adminNotes}
@@ -112,7 +124,14 @@ export function ReportReviewForm({ reportId }: { reportId: string }) {
           multiline
           maxLength={500}
           textAlignVertical="top"
-          style={[styles.multiline, { borderColor: colors.border, color: colors.text, backgroundColor: colors.surface }]}
+          style={[
+            styles.multiline,
+            {
+              borderColor: colors.borderStrong,
+              color: colors.text,
+              backgroundColor: colors.surfaceAlt,
+            },
+          ]}
           placeholder="Añade notas para la revisión"
           placeholderTextColor={colors.textSecondary}
         />

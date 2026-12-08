@@ -28,10 +28,12 @@ export default function ProtectedLayout() {
       screenOptions={{
         headerShown: true,
         headerTitleAlign: 'left',
-        headerTitleStyle: { fontSize: 17, fontWeight: '700' },
+        headerTitleStyle: { fontSize: 17, fontWeight: '700', color: colors.text },
         headerRight: () => <AdminMenu />,
-        headerStyle: { backgroundColor: colors.surface },
+        headerStyle: { backgroundColor: colors.navigation },
         headerTintColor: colors.text,
+        headerShadowVisible: false,
+        contentStyle: { backgroundColor: colors.background },
       }}
     >
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />

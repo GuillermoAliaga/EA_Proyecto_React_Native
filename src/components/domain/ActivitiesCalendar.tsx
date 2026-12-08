@@ -1,8 +1,10 @@
 import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { radii } from '../../config/theme';
 import { useTheme } from '../../context/ThemeContext';
 import type { Activity } from '../../models';
+import { AppBadge } from '../ui/AppBadge';
 import { AppCard } from '../ui/AppCard';
 
 const WEEKDAYS = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
@@ -129,7 +131,10 @@ export function ActivitiesCalendar({
           accessibilityRole="button"
           accessibilityLabel="Mes anterior"
           onPress={goPrevMonth}
-          style={[styles.navButton, { borderColor: colors.border }]}
+          style={[
+            styles.navButton,
+            { backgroundColor: colors.surfaceAlt, borderColor: colors.borderStrong },
+          ]}
         >
           <Ionicons name="chevron-back" size={18} color={colors.text} />
         </Pressable>
@@ -139,7 +144,7 @@ export function ActivitiesCalendar({
             {MONTHS[visibleMonth.getMonth()]} {visibleMonth.getFullYear()}
           </Text>
           <Pressable onPress={goToday}>
-            <Text style={[styles.todayLink, { color: colors.primary }]}>Hoy</Text>
+            <Text style={[styles.todayLink, { color: colors.primarySoft }]}>Hoy</Text>
           </Pressable>
         </View>
 
@@ -147,7 +152,10 @@ export function ActivitiesCalendar({
           accessibilityRole="button"
           accessibilityLabel="Mes siguiente"
           onPress={goNextMonth}
-          style={[styles.navButton, { borderColor: colors.border }]}
+          style={[
+            styles.navButton,
+            { backgroundColor: colors.surfaceAlt, borderColor: colors.borderStrong },
+          ]}
         >
           <Ionicons name="chevron-forward" size={18} color={colors.text} />
         </Pressable>
@@ -182,30 +190,47 @@ export function ActivitiesCalendar({
               onPress={() => onSelectDate(isSelected ? null : cell.dateKey)}
               style={[
                 styles.dayCell,
-                isToday && !isSelected && [styles.todayCell, { borderColor: colors.primary }],
+                hasActivities &&
+                  !isSelected && {
+                    backgroundColor: colors.surfaceAlt,
+                  },
+                isToday &&
+                  !isSelected && [
+                    styles.todayCell,
+                    { borderColor: colors.primary, backgroundColor: colors.primaryLight },
+                  ],
                 isSelected && { backgroundColor: colors.primary },
               ]}
             >
               <Text
                 style={[
                   styles.dayNumber,
-                  { color: isSelected ? '#FFFFFF' : colors.text },
-                  hasActivities && !isSelected && { fontWeight: '700' },
+                  { color: isSelected ? colors.onPrimary : colors.text },
+                  (hasActivities || isToday) && !isSelected && { fontWeight: '700' },
                 ]}
               >
                 {cell.day}
               </Text>
               {hasActivities ? (
                 <View style={styles.dotsRow}>
-                  {dayActivities.slice(0, 3).map((item) => (
-                    <View
-                      key={item._id}
-                      style={[
-                        styles.dot,
-                        { backgroundColor: isSelected ? '#FFFFFF' : colors.primary },
-                      ]}
-                    />
-                  ))}
+                  {dayActivities.slice(0, 3).map((item) => {
+                    const isLeisure = item.category.toUpperCase() === 'LEISURE';
+                    return (
+                      <View
+                        key={item._id}
+                        style={[
+                          styles.dot,
+                          {
+                            backgroundColor: isSelected
+                              ? colors.onPrimary
+                              : isLeisure
+                                ? colors.secondary
+                                : colors.primary,
+                          },
+                        ]}
+                      />
+                    );
+                  })}
                 </View>
               ) : (
                 <View style={styles.dotPlaceholder} />
@@ -222,29 +247,46 @@ export function ActivitiesCalendar({
               Agenda del {selectedDate.split('-').reverse().join('/')}
             </Text>
             <Pressable onPress={() => onSelectDate(null)}>
-              <Text style={[styles.clearFilterText, { color: colors.primary }]}>Ver todas</Text>
+              <Text style={[styles.clearFilterText, { color: colors.primarySoft }]}>Ver todas</Text>
             </Pressable>
           </View>
 
           {selectedDayActivities.length ? (
-            selectedDayActivities.map((item) => (
-              <View
-                key={item._id}
-                style={[styles.agendaItem, { borderColor: colors.border }]}
-              >
-                <View style={styles.agendaItemMain}>
-                  <Text style={[styles.agendaTime, { color: colors.primary }]}>
-                    {formatTimeRange(item.schedule.startTime, item.schedule.endTime)}
-                  </Text>
-                  <Text style={[styles.agendaItemTitle, { color: colors.text }]} numberOfLines={1}>
-                    {item.title}
-                  </Text>
+            selectedDayActivities.map((item) => {
+              const created = isCreator(item, userId);
+              const isLeisure = item.category.toUpperCase() === 'LEISURE';
+              return (
+                <View
+                  key={item._id}
+                  style={[
+                    styles.agendaItem,
+                    {
+                      backgroundColor: colors.surfaceAlt,
+                      borderColor: colors.border,
+                      borderLeftColor: isLeisure ? colors.secondary : colors.primary,
+                    },
+                  ]}
+                >
+                  <View style={styles.agendaItemMain}>
+                    <Text
+                      style={[
+                        styles.agendaTime,
+                        { color: isLeisure ? colors.secondarySoft : colors.primarySoft },
+                      ]}
+                    >
+                      {formatTimeRange(item.schedule.startTime, item.schedule.endTime)}
+                    </Text>
+                    <Text style={[styles.agendaItemTitle, { color: colors.text }]} numberOfLines={1}>
+                      {item.title}
+                    </Text>
+                  </View>
+                  <AppBadge
+                    label={created ? 'Creada' : 'Inscrito'}
+                    variant={created ? 'sport' : 'mint'}
+                  />
                 </View>
-                <Text style={[styles.roleBadge, { color: colors.textSecondary }]}>
-                  {isCreator(item, userId) ? 'Creada' : 'Inscrito'}
-                </Text>
-              </View>
-            ))
+              );
+            })
           ) : (
             <Text style={[styles.noDayEvents, { color: colors.textSecondary }]}>
               No tienes actividades programadas en esta fecha.
@@ -268,22 +310,23 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   navButton: {
-    width: 34,
-    height: 34,
-    borderRadius: 8,
+    width: 36,
+    height: 36,
+    borderRadius: radii.pill,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
   titleBlock: { alignItems: 'center', gap: 2 },
-  monthTitle: { fontSize: 16, fontWeight: '700' },
-  todayLink: { fontSize: 12, fontWeight: '600' },
+  monthTitle: { fontSize: 16, fontWeight: '700', letterSpacing: -0.2 },
+  todayLink: { fontSize: 12, fontWeight: '700' },
   weekRow: { flexDirection: 'row' },
   weekDayLabel: {
     flex: 1,
     textAlign: 'center',
-    fontSize: 12,
+    fontSize: 11,
     fontWeight: '700',
+    letterSpacing: 0.5,
   },
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
   dayCell: {
@@ -291,36 +334,36 @@ const styles = StyleSheet.create({
     aspectRatio: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 10,
+    borderRadius: radii.md,
     gap: 3,
   },
   todayCell: { borderWidth: 1.5 },
   dayNumber: { fontSize: 14 },
   dotsRow: { flexDirection: 'row', gap: 3, height: 6, alignItems: 'center' },
-  dot: { width: 5, height: 5, borderRadius: 999 },
+  dot: { width: 5, height: 5, borderRadius: radii.pill },
   dotPlaceholder: { height: 6 },
   helperHint: { fontSize: 12, textAlign: 'center' },
-  agendaBox: { borderTopWidth: 1, paddingTop: 10, gap: 8 },
+  agendaBox: { borderTopWidth: 1, paddingTop: 12, gap: 8 },
   agendaHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
   },
   agendaTitle: { fontSize: 14, fontWeight: '700' },
-  clearFilterText: { fontSize: 13, fontWeight: '600' },
+  clearFilterText: { fontSize: 13, fontWeight: '700' },
   agendaItem: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     borderWidth: 1,
-    borderRadius: 8,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
+    borderLeftWidth: 3,
+    borderRadius: radii.md,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
     gap: 8,
   },
   agendaItemMain: { flex: 1, gap: 2 },
   agendaTime: { fontSize: 12, fontWeight: '700' },
   agendaItemTitle: { fontSize: 14, fontWeight: '600' },
-  roleBadge: { fontSize: 12, fontWeight: '600' },
   noDayEvents: { fontSize: 13 },
 });

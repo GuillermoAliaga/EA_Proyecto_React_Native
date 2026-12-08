@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import type { Socket } from 'socket.io-client';
 import { Header } from '../../../src/components/layout/Header';
+import { radii } from '../../../src/config/theme';
 import { useAuth } from '../../../src/context/AuthContext';
 import { useTheme } from '../../../src/context/ThemeContext';
 import type { Activity } from '../../../src/models';
@@ -199,14 +200,49 @@ export default function ChatScreen() {
       <View style={styles.content}>
         <View style={styles.heading}>
           <Header title="Chat" subtitle="Conecta con la comunidad en tiempo real" />
-          <View style={[styles.connection, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+          <View
+            style={[
+              styles.connection,
+              {
+                backgroundColor: connected
+                  ? colors.tertiaryLight
+                  : connectionStatus === 'error'
+                    ? colors.dangerLight
+                    : colors.surfaceAlt,
+                borderColor: connected
+                  ? colors.tertiaryBorder
+                  : connectionStatus === 'error'
+                    ? colors.dangerBorder
+                    : colors.border,
+              },
+            ]}
+          >
             <View
               style={[
                 styles.connectionDot,
-                { backgroundColor: connected ? '#2e7d32' : connectionStatus === 'error' ? colors.danger : colors.textSecondary },
+                {
+                  backgroundColor: connected
+                    ? colors.tertiary
+                    : connectionStatus === 'error'
+                      ? colors.danger
+                      : connectionStatus === 'connecting'
+                        ? colors.warning
+                        : colors.textSecondary,
+                },
               ]}
             />
-            <Text style={[styles.connectionText, { color: colors.textSecondary }]}>
+            <Text
+              style={[
+                styles.connectionText,
+                {
+                  color: connected
+                    ? colors.tertiary
+                    : connectionStatus === 'error'
+                      ? colors.danger
+                      : colors.textSecondary,
+                },
+              ]}
+            >
               {connectionStatus === 'connected' ? 'Conectado' : connectionStatus === 'connecting' ? 'Conectando…' : connectionStatus === 'error' ? 'Error de conexión' : 'Desconectado'}
             </Text>
           </View>
@@ -214,8 +250,8 @@ export default function ChatScreen() {
 
         <View style={[styles.contactsPanel, { backgroundColor: colors.surface, borderColor: colors.border }]}>
           <View style={styles.contactsHeading}>
-            <Text style={[styles.sectionTitle, { color: colors.text }]}>Personas</Text>
-            <Text style={[styles.onlineSummary, { color: colors.textSecondary }]}>
+            <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>PERSONAS</Text>
+            <Text style={[styles.onlineSummary, { color: colors.tertiary }]}>
               {onlineCount} conectadas
             </Text>
           </View>
@@ -223,7 +259,7 @@ export default function ChatScreen() {
             <View style={styles.contactsError}>
               <Text style={[styles.errorText, { color: colors.danger }]}>{contactsError}</Text>
               <Pressable onPress={() => setContactsRetry((current) => current + 1)}>
-                <Text style={[styles.generalLink, { color: colors.primary }]}>Reintentar</Text>
+                <Text style={[styles.generalLink, { color: colors.primarySoft }]}>Reintentar</Text>
               </Pressable>
             </View>
           ) : contactsLoading ? (
@@ -252,22 +288,22 @@ export default function ChatScreen() {
                     style={[
                       styles.contact,
                       {
-                        backgroundColor: selected ? colors.primary : colors.background,
-                        borderColor: selected ? colors.primary : colors.border,
+                        backgroundColor: selected ? colors.primaryLight : colors.surfaceAlt,
+                        borderColor: selected ? colors.primaryBorder : colors.border,
                       },
                     ]}
                   >
                     <View
                       style={[
                         styles.presenceDot,
-                        { backgroundColor: isOnline ? '#2e7d32' : colors.textSecondary },
+                        { backgroundColor: isOnline ? colors.tertiary : colors.textSecondary },
                       ]}
                     />
                     <Text
                       numberOfLines={1}
                       style={[
                         styles.contactName,
-                        { color: selected ? colors.surface : colors.text },
+                        { color: selected ? colors.primarySoft : colors.text },
                       ]}
                     >
                       {contact.name}
@@ -280,7 +316,9 @@ export default function ChatScreen() {
         </View>
 
         <View style={[styles.contactsPanel, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-          <Text style={[styles.sectionTitle, { color: colors.text }]}>Mis actividades ({joinedActivities.length})</Text>
+          <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>
+            MIS ACTIVIDADES ({joinedActivities.length})
+          </Text>
           {joinedActivities.length === 0 ? (
             <Text style={[styles.hint, { color: colors.textSecondary }]}>No estás inscrito en ninguna actividad todavía.</Text>
           ) : (
@@ -296,10 +334,19 @@ export default function ChatScreen() {
                     onPress={() => openActivityRoom(activity)}
                     style={[
                       styles.activityRoom,
-                      { backgroundColor: selected ? colors.primary : colors.background, borderColor: selected ? colors.primary : colors.border },
+                      {
+                        backgroundColor: selected ? colors.primaryLight : colors.surfaceAlt,
+                        borderColor: selected ? colors.primaryBorder : colors.border,
+                      },
                     ]}
                   >
-                    <Text numberOfLines={1} style={{ color: selected ? colors.surface : colors.text, fontWeight: selected ? '700' : '500' }}>
+                    <Text
+                      numberOfLines={1}
+                      style={{
+                        color: selected ? colors.primarySoft : colors.text,
+                        fontWeight: selected ? '700' : '500',
+                      }}
+                    >
                       {activity.title}
                     </Text>
                   </Pressable>
@@ -316,7 +363,7 @@ export default function ChatScreen() {
           </Text>
           {room !== 'general' ? (
             <Pressable onPress={() => joinRoom('general', 'Sala general')}>
-              <Text style={[styles.generalLink, { color: colors.primary }]}>Sala general</Text>
+              <Text style={[styles.generalLink, { color: colors.primarySoft }]}>Sala general</Text>
             </Pressable>
           ) : null}
         </View>
@@ -350,20 +397,30 @@ export default function ChatScreen() {
                   style={[
                     styles.messageBubble,
                     ownMessage
-                      ? { backgroundColor: colors.primary }
-                      : { backgroundColor: colors.surface, borderColor: colors.border },
+                      ? { backgroundColor: colors.primary, borderColor: 'rgba(255,255,255,0.16)' }
+                      : { backgroundColor: colors.surfaceAlt, borderColor: colors.border },
                   ]}
                 >
                   {!ownMessage ? (
-                    <Text style={[styles.sender, { color: colors.primary }]}>{item.user.name}</Text>
+                    <Text style={[styles.sender, { color: colors.primarySoft }]}>
+                      {item.user.name}
+                    </Text>
                   ) : null}
-                  <Text style={[styles.messageText, { color: ownMessage ? colors.surface : colors.text }]}>
+                  <Text
+                    style={[
+                      styles.messageText,
+                      { color: ownMessage ? colors.onPrimary : colors.text },
+                    ]}
+                  >
                     {item.text}
                   </Text>
                   <Text
                     style={[
                       styles.timestamp,
-                      { color: ownMessage ? colors.surface : colors.textSecondary },
+                      {
+                        color: ownMessage ? colors.onPrimary : colors.textSecondary,
+                        opacity: ownMessage ? 0.8 : 1,
+                      },
                     ]}
                   >
                     {formatTime(item.timestamp)}
@@ -381,7 +438,12 @@ export default function ChatScreen() {
           }
         />
 
-        <View style={[styles.composer, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+        <View
+          style={[
+            styles.composer,
+            { backgroundColor: colors.surface, borderColor: colors.borderStrong },
+          ]}
+        >
           <TextInput
             accessibilityLabel="Escribe un mensaje"
             value={draft}
@@ -390,7 +452,10 @@ export default function ChatScreen() {
             maxLength={2000}
             placeholderTextColor={colors.textSecondary}
             editable={connected}
-            style={[styles.messageInput, { color: colors.text }]}
+            style={[
+              styles.messageInput,
+              { color: colors.text, backgroundColor: colors.surfaceAlt },
+            ]}
             onSubmitEditing={sendMessage}
             returnKeyType="send"
           />
@@ -406,7 +471,7 @@ export default function ChatScreen() {
               (!connected || !draft.trim()) && styles.disabledSend,
             ]}
           >
-            <Text style={[styles.sendLabel, { color: colors.surface }]}>Enviar</Text>
+            <Text style={[styles.sendLabel, { color: colors.onPrimary }]}>Enviar</Text>
           </Pressable>
         </View>
       </View>
@@ -432,8 +497,8 @@ const styles = StyleSheet.create({
   contactsPanel: { padding: 12, borderWidth: 1, borderRadius: 14, gap: 10 },
   contactsHeading: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   contactsError: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
-  sectionTitle: { fontSize: 15, fontWeight: '700' },
-  onlineSummary: { fontSize: 12 },
+  sectionTitle: { fontSize: 11, fontWeight: '700', letterSpacing: 0.6 },
+  onlineSummary: { fontSize: 12, fontWeight: '600' },
   contactList: { gap: 8, paddingRight: 4 },
   contact: {
     maxWidth: 150,
@@ -464,9 +529,27 @@ const styles = StyleSheet.create({
   messageText: { fontSize: 15, lineHeight: 20 },
   timestamp: { alignSelf: 'flex-end', marginTop: 4, fontSize: 10 },
   emptyText: { alignSelf: 'center', paddingHorizontal: 24, textAlign: 'center', fontSize: 14 },
-  composer: { flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderRadius: 14, padding: 6 },
-  messageInput: { flex: 1, minHeight: 42, paddingHorizontal: 10, fontSize: 15 },
-  sendButton: { minHeight: 40, justifyContent: 'center', paddingHorizontal: 16, borderRadius: 11 },
+  composer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    borderWidth: 1,
+    borderRadius: radii.pill,
+    padding: 6,
+  },
+  messageInput: {
+    flex: 1,
+    minHeight: 40,
+    paddingHorizontal: 14,
+    borderRadius: radii.pill,
+    fontSize: 15,
+  },
+  sendButton: {
+    minHeight: 40,
+    justifyContent: 'center',
+    paddingHorizontal: 18,
+    borderRadius: radii.pill,
+  },
   disabledSend: { opacity: 0.5 },
   sendLabel: { fontSize: 14, fontWeight: '700' },
   hint: { fontSize: 13 },

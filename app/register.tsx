@@ -1,13 +1,15 @@
-import { router } from 'expo-router';
+import { Link, router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { Header } from '../src/components/layout/Header';
 import { ScreenWrapper } from '../src/components/layout/ScreenWrapper';
 import { GoogleAuthButton } from '../src/components/domain/GoogleAuthButton';
 import type { GoogleTokenPayload } from '../src/components/domain/GoogleAuthButton';
+import { AppBadge } from '../src/components/ui/AppBadge';
 import { AppButton } from '../src/components/ui/AppButton';
+import { AppCard } from '../src/components/ui/AppCard';
 import { AppInput } from '../src/components/ui/AppInput';
 import { useAuth } from '../src/context/AuthContext';
+import { radii } from '../src/config/theme';
 import { register } from '../src/services/auth.service';
 import { useTheme } from '../src/context/ThemeContext';
 
@@ -85,49 +87,54 @@ export default function RegisterScreen() {
 
   return (
     <ScreenWrapper scroll>
-      <View style={styles.form}>
-        <Header title="Crear cuenta" subtitle="Regístrate para continuar" />
-        <AppInput
-          label="Nombre"
-          value={name}
-          onChangeText={setName}
-          autoCapitalize="words"
-          autoComplete="name"
-        />
-        <AppInput
-          label="Correo electrónico"
-          value={email}
-          onChangeText={setEmail}
-          keyboardType="email-address"
-          autoCapitalize="none"
-          autoComplete="email"
-        />
-        <AppInput
-          label="Contraseña"
-          value={password}
-          onChangeText={setPassword}
-          secureTextEntry
-          autoComplete="new-password"
-        />
-        <AppInput
-          label="Repetir contraseña"
-          value={passwordConfirmation}
-          onChangeText={setPasswordConfirmation}
-          secureTextEntry
-          autoComplete="new-password"
-        />
-        <Pressable
-          accessibilityRole="checkbox"
-          accessibilityState={{ checked: acceptedTerms }}
-          onPress={() => setAcceptedTerms((accepted) => !accepted)}
-          style={styles.terms}
-        >
-          <View
-            style={[
-              styles.checkbox,
-              { borderColor: colors.textSecondary, backgroundColor: colors.surface },
-              acceptedTerms && { borderColor: colors.primary, backgroundColor: colors.primary },
-            ]}
+      <View style={styles.shell}>
+        <View style={styles.authHeader}>
+          <AppBadge label="Comunidad Huddle" variant="leisure" />
+          <Text style={[styles.title, { color: colors.text }]}>Crear cuenta</Text>
+          <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
+            Regístrate para unirte a quedadas y eventos cerca de ti.
+          </Text>
+        </View>
+
+        <AppCard style={styles.card} accentColor={colors.secondary}>
+          <AppInput
+            label="Nombre"
+            placeholder="Tu nombre"
+            value={name}
+            onChangeText={setName}
+            autoCapitalize="words"
+            autoComplete="name"
+          />
+          <AppInput
+            label="Correo electrónico"
+            placeholder="tu@email.com"
+            value={email}
+            onChangeText={setEmail}
+            keyboardType="email-address"
+            autoCapitalize="none"
+            autoComplete="email"
+          />
+          <AppInput
+            label="Contraseña"
+            placeholder="Mínimo 6 caracteres"
+            value={password}
+            onChangeText={setPassword}
+            secureTextEntry
+            autoComplete="new-password"
+          />
+          <AppInput
+            label="Repetir contraseña"
+            placeholder="••••••••"
+            value={passwordConfirmation}
+            onChangeText={setPasswordConfirmation}
+            secureTextEntry
+            autoComplete="new-password"
+          />
+          <Pressable
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked: acceptedTerms }}
+            onPress={() => setAcceptedTerms((accepted) => !accepted)}
+            style={styles.terms}
           >
             {acceptedTerms ? <Text style={[styles.checkmark, { color: colors.surface }]}>✓</Text> : null}
           </View>
@@ -152,28 +159,93 @@ export default function RegisterScreen() {
           onToken={handleGoogleSignUp}
           onError={setError}
         />
+            <View
+              style={[
+                styles.checkbox,
+                { borderColor: colors.borderStrong, backgroundColor: colors.surfaceAlt },
+                acceptedTerms && { borderColor: colors.primary, backgroundColor: colors.primary },
+              ]}
+            >
+              {acceptedTerms ? (
+                <Text style={[styles.checkmark, { color: colors.onPrimary }]}>✓</Text>
+              ) : null}
+            </View>
+            <Text style={[styles.termsLabel, { color: colors.textVariant }]}>
+              Acepto los términos y condiciones
+            </Text>
+          </Pressable>
+          {error ? (
+            <View
+              style={[
+                styles.alertBox,
+                { backgroundColor: colors.dangerLight, borderColor: colors.dangerBorder },
+              ]}
+            >
+              <Text accessibilityRole="alert" style={[styles.error, { color: colors.danger }]}>
+                {error}
+              </Text>
+            </View>
+          ) : null}
+          <AppButton
+            title={loading ? 'Creando cuenta…' : 'Registrarme'}
+            onPress={() => void handleRegister()}
+            loading={loading}
+            disabled={loading}
+          />
+        </AppCard>
+
+        <Text style={[styles.footerText, { color: colors.textSecondary }]}>
+          ¿Ya tienes cuenta?{' '}
+          <Link href="/login" style={[styles.link, { color: colors.primarySoft }]}>
+            Inicia sesión
+          </Link>
+        </Text>
       </View>
     </ScreenWrapper>
   );
 }
 
 const styles = StyleSheet.create({
-  form: {
+  shell: {
     flex: 1,
     justifyContent: 'center',
     gap: 18,
     width: '100%',
-    maxWidth: 480,
+    maxWidth: 440,
     alignSelf: 'center',
   },
-  terms: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6 },
+  authHeader: {
+    alignItems: 'center',
+    gap: 8,
+  },
+  title: {
+    fontSize: 28,
+    fontWeight: '700',
+    letterSpacing: -0.6,
+    textAlign: 'center',
+  },
+  subtitle: {
+    fontSize: 14,
+    lineHeight: 20,
+    textAlign: 'center',
+  },
+  card: { gap: 16 },
+  terms: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 4 },
   checkbox: {
-    width: 24,
-    height: 24,
+    width: 22,
+    height: 22,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
-    borderRadius: 5,
+    borderRadius: radii.sm,
+  },
+  checkmark: { fontWeight: '700', fontSize: 13 },
+  termsLabel: { flex: 1, fontSize: 13 },
+  alertBox: {
+    paddingHorizontal: 14,
+    paddingVertical: 11,
+    borderRadius: radii.md,
+    borderWidth: 1,
   },
   checkmark: { fontWeight: '700' },
   termsLabel: { flex: 1, fontSize: 14 },
@@ -181,4 +253,7 @@ const styles = StyleSheet.create({
   divider: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   dividerLine: { flex: 1, height: 1 },
   dividerText: { fontSize: 12, fontWeight: '600', textTransform: 'uppercase' },
+  error: { fontSize: 13, fontWeight: '500' },
+  footerText: { textAlign: 'center', fontSize: 14 },
+  link: { fontWeight: '700' },
 });

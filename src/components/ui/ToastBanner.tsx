@@ -1,5 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { radii } from '../../config/theme';
 import { useTheme } from '../../context/ThemeContext';
 
 interface ToastBannerProps {
@@ -20,8 +21,16 @@ export function ToastBanner({ message, position = 'top' }: ToastBannerProps) {
         position === 'top' ? { top: insets.top + 12 } : { bottom: insets.bottom + 12 },
       ]}
     >
-      <View style={[styles.banner, { backgroundColor: colors.navigation }]}>
-        <Text style={[styles.message, { color: colors.surface }]}>{message}</Text>
+      <View
+        style={[
+          styles.banner,
+          {
+            backgroundColor: colors.toastBackground,
+            borderColor: colors.tertiaryBorder,
+          },
+        ]}
+      >
+        <Text style={[styles.message, { color: colors.toastText }]}>{message}</Text>
       </View>
     </View>
   );
@@ -40,11 +49,13 @@ const styles = StyleSheet.create({
     width: '100%',
     paddingHorizontal: 16,
     paddingVertical: 13,
-    borderRadius: 10,
+    borderRadius: radii.md,
+    borderWidth: 1,
     shadowColor: '#000000',
-    shadowOpacity: 0.18,
-    shadowRadius: 8,
-    elevation: 5,
+    shadowOpacity: 0.35,
+    shadowRadius: 14,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 6,
   },
   message: { fontSize: 14, fontWeight: '600' },
 });

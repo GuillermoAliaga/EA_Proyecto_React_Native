@@ -6,12 +6,16 @@ import { darkTheme, lightTheme } from '../config/theme';
 import type { ThemeColors } from '../config/theme';
 
 export type ThemeMode = 'system' | 'light' | 'dark';
+export type ResolvedTheme = 'light' | 'dark';
 
 interface ThemeContextValue {
   mode: ThemeMode;
+  resolvedTheme: ResolvedTheme;
+  isDark: boolean;
   isLoaded: boolean;
   colors: ThemeColors;
   setMode: (mode: ThemeMode) => Promise<void>;
+  toggleTheme: () => Promise<void>;
 }
 
 const STORAGE_KEY = 'ea.themeMode';
@@ -19,7 +23,8 @@ const ThemeContext = createContext<ThemeContextValue | null>(null);
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const systemScheme = useColorScheme();
-  const [mode, setModeState] = useState<ThemeMode>('system');
+  // Igual que en React Web (Kinetic Pulse Obsidian por defecto)
+  const [mode, setModeState] = useState<ThemeMode>('dark');
   const [isLoaded, setIsLoaded] = useState(false);
 
   useEffect(() => {
@@ -54,12 +59,19 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  const colors = mode === 'system'
-    ? systemScheme === 'dark' ? darkTheme.colors : lightTheme.colors
-    : mode === 'dark' ? darkTheme.colors : lightTheme.colors;
+  const resolvedTheme: ResolvedTheme =
+    mode === 'system' ? (systemScheme === 'dark' ? 'dark' : 'light') : mode;
+  const isDark = resolvedTheme === 'dark';
+
+  const toggleTheme = useCallback(async () => {
+    await setMode(isDark ? 'light' : 'dark');
+  }, [isDark, setMode]);
+
+  const colors = isDark ? darkTheme.colors : lightTheme.colors;
+
   const value = useMemo(
-    () => ({ mode, isLoaded, colors, setMode }),
-    [mode, isLoaded, colors, setMode],
+    () => ({ mode, resolvedTheme, isDark, isLoaded, colors, setMode, toggleTheme }),
+    [mode, resolvedTheme, isDark, isLoaded, colors, setMode, toggleTheme],
   );
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
