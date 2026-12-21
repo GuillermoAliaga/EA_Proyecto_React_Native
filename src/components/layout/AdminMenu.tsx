@@ -33,6 +33,9 @@ export function AdminMenu() {
         <Ionicons name={unreadCount ? 'notifications' : 'notifications-outline'} size={17} color={colors.textVariant} />
         {unreadCount > 0 ? <View style={[styles.badge, { backgroundColor: colors.danger, borderColor: colors.navigation }]}><Text style={styles.badgeText}>{unreadCount > 99 ? '99+' : unreadCount}</Text></View> : null}
       </Pressable>
+      <Pressable accessibilityRole="button" accessibilityLabel="Preferencias" hitSlop={8} onPress={() => router.push('/(protected)/preferences' as never)} style={({ pressed }) => [styles.iconBtn, { backgroundColor: colors.surfaceAlt, borderColor: colors.border }, pressed && styles.pressed]}>
+        <Ionicons name="options-outline" size={16} color={colors.textVariant} />
+      </Pressable>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={isDark ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro'}

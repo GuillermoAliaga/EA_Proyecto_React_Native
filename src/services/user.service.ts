@@ -1,6 +1,19 @@
 import type { PaginatedResponse, User, UserInput, UserRole } from '../models';
 import { apiClient } from './apiClient';
 import { normalizePage } from './pagination';
+import type { UserPreferences } from '../models/user.model';
+
+export async function getMyPreferences(signal?: AbortSignal): Promise<UserPreferences> {
+  const response = await apiClient<{ preferences: UserPreferences }>('/users/me/preferences', { signal });
+  if (!response?.preferences) throw new Error('El servidor no devolvió las preferencias.');
+  return response.preferences;
+}
+
+export async function updateMyPreferences(input: UserPreferences): Promise<UserPreferences> {
+  const response = await apiClient<{ preferences: UserPreferences }>('/users/me/preferences', { method: 'PUT', body: input });
+  if (!response?.preferences) throw new Error('El servidor no devolvió las preferencias guardadas.');
+  return response.preferences;
+}
 
 export interface UserListParams {
   page?: number;

@@ -37,3 +37,4 @@ export type {
 } from './report.model';
 export { ROLES } from './user.model';
 export type { Role, User, UserInput, UserRole } from './user.model';
+export type { UserPreferences } from './user.model';
