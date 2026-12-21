@@ -17,9 +17,10 @@ import { useTheme } from '../src/context/ThemeContext';
 export default function LoginScreen() {
   const { signIn, signInWithGoogle, initializationError, retryInitialization } = useAuth();
   const { colors } = useTheme();
-  const { redirect, registered } = useLocalSearchParams<{
+  const { redirect, registered, storePending } = useLocalSearchParams<{
     redirect?: string | string[];
     registered?: string | string[];
+    storePending?: string | string[];
   }>();
   const { showToast } = useToast();
   const [email, setEmail] = useState('');
@@ -30,10 +31,12 @@ export default function LoginScreen() {
 
   useEffect(() => {
     if (registered === '1' && !registrationToastShown.current) {
-      showToast('Cuenta creada. Ya puedes iniciar sesión');
+      showToast(storePending === '1'
+        ? 'Solicitud de tienda enviada. Ya puedes iniciar sesión como usuario mientras un administrador la aprueba desde el Backoffice.'
+        : 'Cuenta creada. Ya puedes iniciar sesión.');
       registrationToastShown.current = true;
     }
-  }, [registered, showToast]);
+  }, [registered, storePending, showToast]);
 
   const navigateAfterLogin = (role: string) => {
     const redirectPath = Array.isArray(redirect) ? redirect[0] : redirect;

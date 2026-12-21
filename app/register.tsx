@@ -1,6 +1,6 @@
-import { Link, router } from 'expo-router';
+import { Link, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { ScreenWrapper } from '../src/components/layout/ScreenWrapper';
 import { GoogleAuthButton } from '../src/components/domain/GoogleAuthButton';
 import type { GoogleTokenPayload } from '../src/components/domain/GoogleAuthButton';
@@ -16,6 +16,7 @@ import { useTheme } from '../src/context/ThemeContext';
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function RegisterScreen() {
+  const params = useLocalSearchParams<{ type?: string | string[] }>();
   const { colors } = useTheme();
   const { signInWithGoogle } = useAuth();
   const [name, setName] = useState('');
@@ -25,6 +26,8 @@ export default function RegisterScreen() {
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [isStoreMode, setIsStoreMode] = useState(() => (Array.isArray(params.type) ? params.type[0] : params.type) === 'store');
+  const [storeRequestNote, setStoreRequestNote] = useState('');
 
   const handleRegister = async () => {
     if (name.trim().length < 2) {
@@ -55,8 +58,9 @@ export default function RegisterScreen() {
         name: name.trim(),
         email: email.trim(),
         password,
+        ...(isStoreMode ? { requestStoreHost: true, ...(storeRequestNote.trim() ? { storeRequestNote: storeRequestNote.trim() } : {}) } : {}),
       });
-      router.replace({ pathname: '/login', params: { registered: '1' } });
+      router.replace({ pathname: '/login', params: { registered: '1', storePending: isStoreMode ? '1' : undefined } });
     } catch (registrationError) {
       setError(
         registrationError instanceof Error
@@ -97,9 +101,14 @@ export default function RegisterScreen() {
         </View>
 
         <AppCard style={styles.card} accentColor={colors.secondary}>
+          <View style={[styles.modeSelector, { backgroundColor: colors.surfaceAlt, borderColor: colors.border }]}>
+            <Pressable accessibilityRole="button" accessibilityState={{ selected: !isStoreMode }} onPress={() => setIsStoreMode(false)} style={[styles.modeOption, !isStoreMode && { backgroundColor: colors.primary }]}><Text style={[styles.modeText, { color: !isStoreMode ? colors.onPrimary : colors.textSecondary }]}>Jugador</Text></Pressable>
+            <Pressable accessibilityRole="button" accessibilityState={{ selected: isStoreMode }} onPress={() => setIsStoreMode(true)} style={[styles.modeOption, isStoreMode && { backgroundColor: colors.primary }]}><Text style={[styles.modeText, { color: isStoreMode ? colors.onPrimary : colors.textSecondary }]}>Registrarse como tienda</Text></Pressable>
+          </View>
+          {isStoreMode ? <View style={[styles.storeNotice, { backgroundColor: colors.warningLight, borderColor: colors.warningBorder }]}><Text style={[styles.storeNoticeTitle, { color: colors.warning }]}>Aprobación requerida</Text><Text style={[styles.storeNoticeText, { color: colors.textVariant }]}>Tu cuenta se creará inicialmente como usuario normal. Un administrador revisará y aprobará la solicitud de tienda.</Text></View> : null}
           <AppInput
-            label="Nombre"
-            placeholder="Tu nombre"
+            label={isStoreMode ? 'Nombre de la tienda' : 'Nombre'}
+            placeholder={isStoreMode ? 'Nombre de tu tienda' : 'Tu nombre'}
             value={name}
             onChangeText={setName}
             autoCapitalize="words"
@@ -114,6 +123,7 @@ export default function RegisterScreen() {
             autoCapitalize="none"
             autoComplete="email"
           />
+          {isStoreMode ? <View style={styles.noteField}><Text style={[styles.noteLabel, { color: colors.textVariant }]}>Nota para el administrador (opcional)</Text><TextInput value={storeRequestNote} onChangeText={setStoreRequestNote} maxLength={500} multiline numberOfLines={4} textAlignVertical="top" placeholder="Cuéntanos sobre tu tienda" placeholderTextColor={colors.textSecondary} style={[styles.noteInput, { color: colors.text, borderColor: colors.borderStrong, backgroundColor: colors.surfaceAlt }]} /></View> : null}
           <AppInput
             label="Contraseña"
             placeholder="Mínimo 6 caracteres"
@@ -169,7 +179,7 @@ export default function RegisterScreen() {
             loading={loading}
             disabled={loading}
           />
-          <View style={styles.divider}>
+          {!isStoreMode ? <><View style={styles.divider}>
             <View style={[styles.dividerLine, { backgroundColor: colors.border }]} />
             <Text style={[styles.dividerText, { color: colors.textSecondary }]}>
               o continúa con
@@ -182,7 +192,7 @@ export default function RegisterScreen() {
             disabled={loading}
             onToken={handleGoogleSignUp}
             onError={setError}
-          />
+          /></> : null}
         </AppCard>
 
         <Text style={[styles.footerText, { color: colors.textSecondary }]}>
@@ -221,6 +231,15 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   card: { gap: 16 },
+  modeSelector: { flexDirection: 'row', borderWidth: 1, borderRadius: radii.pill, padding: 4, gap: 4 },
+  modeOption: { flex: 1, minHeight: 40, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8, borderRadius: radii.pill },
+  modeText: { fontSize: 13, fontWeight: '700', textAlign: 'center' },
+  storeNotice: { padding: 13, borderRadius: radii.md, borderWidth: 1, gap: 5 },
+  storeNoticeTitle: { fontSize: 14, fontWeight: '800' },
+  storeNoticeText: { fontSize: 13, lineHeight: 18 },
+  noteField: { gap: 6 },
+  noteLabel: { fontSize: 13, fontWeight: '600' },
+  noteInput: { minHeight: 100, borderWidth: 1, borderRadius: radii.md, paddingHorizontal: 14, paddingVertical: 11, fontSize: 15 },
   terms: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 4 },
   checkbox: {
     width: 22,
