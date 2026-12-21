@@ -17,6 +17,8 @@ interface ActivitiesMapProps {
   selectingLocation?: boolean;
   selectedCoordinates?: [number, number] | null;
   onLocationSelected?: (coordinates: [number, number], address: string) => void;
+  radiusKm?: number;
+  showSearch?: boolean;
 }
 
 const MARKER_COLORS = {
@@ -67,6 +69,7 @@ function createMapHtml(
   isDark: boolean,
   busyId?: string | null,
   selectedCoordinates?: [number, number] | null,
+  radiusKm?: number,
 ): string {
   const markers = activities.map((activity) => {
     const enrolled = Boolean(
@@ -110,7 +113,7 @@ function createMapHtml(
     ? `.leaflet-tile-pane{filter:invert(100%) hue-rotate(180deg) brightness(88%) contrast(92%) saturate(85%)}.leaflet-control-attribution{background:rgba(16,19,25,0.85)!important;color:${colors.textSecondary}!important}.leaflet-control-attribution a{color:${colors.primarySoft}!important}.leaflet-control-zoom a{background:${colors.surfaceSolid}!important;color:${colors.text}!important;border-color:${colors.borderStrong}!important}`
     : '';
 
-  return `<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"><style>html,body,#map{height:100%;margin:0;background:${colors.backgroundLowest}}.leaflet-popup-content-wrapper{border-radius:14px;background:${colors.surfaceSolid};color:${colors.text};border:1px solid ${colors.borderStrong};box-shadow:0 14px 36px rgba(0,0,0,0.45)}.leaflet-popup-tip{background:${colors.surfaceSolid}}.leaflet-popup-close-button{color:${colors.textSecondary}!important}.leaflet-popup-content{min-width:200px;font:14px system-ui,-apple-system,sans-serif;color:${colors.text}}.title{font-weight:700;font-size:15px;margin-bottom:6px;color:${colors.text}}.address,.schedule{margin:4px 0;font-size:12px;color:${colors.textSecondary}}.state{display:inline-block;padding:3px 9px;border-radius:9999px;color:#fff;font-weight:700;font-size:11px;text-transform:uppercase;letter-spacing:.04em}button{margin-top:8px;width:100%;padding:8px 14px;border:1px solid rgba(255,255,255,0.18);border-radius:9999px;font-weight:700;font-size:13px;cursor:pointer}.btn-primary{background:${colors.primary};color:${colors.onPrimary}}.btn-leisure{background:${colors.secondary};color:${colors.onSecondary}}.btn-danger{background:${colors.dangerLight};border-color:${colors.dangerBorder};color:${colors.danger}}button:disabled{opacity:.5}${darkTileCss}</style></head><body><div id="map" aria-label="Mapa de actividades"></div><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script>const items=${payload};const picked=${picked};const stateColors=${JSON.stringify(MARKER_COLORS)};const map=L.map('map');L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'}).addTo(map);window.sendToggle=id=>window.ReactNativeWebView&&window.ReactNativeWebView.postMessage(JSON.stringify({type:'toggle',id}));const bounds=[];items.forEach(a=>{const icon=L.divIcon({className:'activity-marker',html:'<span style="display:block;width:18px;height:18px;border:3px solid white;border-radius:50%;background:'+stateColors[a.state]+';box-shadow:0 2px 8px rgba(0,0,0,0.45)"></span>',iconSize:[24,24],iconAnchor:[12,12]});const marker=L.marker([a.latitude,a.longitude],{icon}).addTo(map);bounds.push([a.latitude,a.longitude]);marker.bindPopup('<div class="title">'+escapeText(a.title)+'</div><span class="state" style="background:'+stateColors[a.state]+'">'+escapeText(a.stateLabel)+'</span><div class="address">'+escapeText(a.address)+'</div><div class="schedule">'+escapeText(a.schedule)+'</div>'+a.button)});function escapeText(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}if(picked){L.marker(picked).addTo(map);map.setView(picked,15)}else if(bounds.length===1)map.setView(bounds[0],13);else if(bounds.length)map.fitBounds(bounds,{padding:[24,24],maxZoom:14});else map.setView([40.4168,-3.7038],5);map.on('click',e=>window.ReactNativeWebView&&window.ReactNativeWebView.postMessage(JSON.stringify({type:'pick',longitude:e.latlng.lng,latitude:e.latlng.lat})));</script></body></html>`;
+  return `<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"><style>html,body,#map{height:100%;margin:0;background:${colors.backgroundLowest}}.leaflet-popup-content-wrapper{border-radius:14px;background:${colors.surfaceSolid};color:${colors.text};border:1px solid ${colors.borderStrong};box-shadow:0 14px 36px rgba(0,0,0,0.45)}.leaflet-popup-tip{background:${colors.surfaceSolid}}.leaflet-popup-close-button{color:${colors.textSecondary}!important}.leaflet-popup-content{min-width:200px;font:14px system-ui,-apple-system,sans-serif;color:${colors.text}}.title{font-weight:700;font-size:15px;margin-bottom:6px;color:${colors.text}}.address,.schedule{margin:4px 0;font-size:12px;color:${colors.textSecondary}}.state{display:inline-block;padding:3px 9px;border-radius:9999px;color:#fff;font-weight:700;font-size:11px;text-transform:uppercase;letter-spacing:.04em}button{margin-top:8px;width:100%;padding:8px 14px;border:1px solid rgba(255,255,255,0.18);border-radius:9999px;font-weight:700;font-size:13px;cursor:pointer}.btn-primary{background:${colors.primary};color:${colors.onPrimary}}.btn-leisure{background:${colors.secondary};color:${colors.onSecondary}}.btn-danger{background:${colors.dangerLight};border-color:${colors.dangerBorder};color:${colors.danger}}button:disabled{opacity:.5}${darkTileCss}</style></head><body><div id="map" aria-label="Mapa de actividades"></div><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script>const items=${payload};const picked=${picked};const radius=${radiusKm ?? 'null'};const stateColors=${JSON.stringify(MARKER_COLORS)};const map=L.map('map');L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'}).addTo(map);window.sendToggle=id=>window.ReactNativeWebView&&window.ReactNativeWebView.postMessage(JSON.stringify({type:'toggle',id}));const bounds=[];items.forEach(a=>{const icon=L.divIcon({className:'activity-marker',html:'<span style="display:block;width:18px;height:18px;border:3px solid white;border-radius:50%;background:'+stateColors[a.state]+';box-shadow:0 2px 8px rgba(0,0,0,0.45)"></span>',iconSize:[24,24],iconAnchor:[12,12]});const marker=L.marker([a.latitude,a.longitude],{icon}).addTo(map);bounds.push([a.latitude,a.longitude]);marker.bindPopup('<div class="title">'+escapeText(a.title)+'</div><span class="state" style="background:'+stateColors[a.state]+'">'+escapeText(a.stateLabel)+'</span><div class="address">'+escapeText(a.address)+'</div><div class="schedule">'+escapeText(a.schedule)+'</div>'+a.button)});function escapeText(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}if(picked){L.marker(picked).addTo(map);if(radius)L.circle(picked,{radius:radius*1000,color:'${colors.primary}',fillColor:'${colors.primary}',fillOpacity:.14,weight:2,interactive:false}).addTo(map);map.setView(picked,15)}else if(bounds.length===1)map.setView(bounds[0],13);else if(bounds.length)map.fitBounds(bounds,{padding:[24,24],maxZoom:14});else map.setView([40.4168,-3.7038],5);map.on('click',e=>window.ReactNativeWebView&&window.ReactNativeWebView.postMessage(JSON.stringify({type:'pick',longitude:e.latlng.lng,latitude:e.latlng.lat})));</script></body></html>`;
 }
 
 export function ActivitiesMap({
@@ -122,6 +125,8 @@ export function ActivitiesMap({
   selectingLocation = false,
   selectedCoordinates,
   onLocationSelected,
+  radiusKm,
+  showSearch = true,
 }: ActivitiesMapProps) {
   const { colors, isDark } = useTheme();
   const [query, setQuery] = useState('');
@@ -146,13 +151,14 @@ export function ActivitiesMap({
         isDark,
         busyId,
         selectedCoordinates ?? focusCoordinates,
+        radiusKm,
       ),
-    [mappedActivities, userId, role, colors, isDark, busyId, selectedCoordinates, focusCoordinates],
+    [mappedActivities, userId, role, colors, isDark, busyId, selectedCoordinates, focusCoordinates, radiusKm],
   );
 
   return (
     <View style={styles.wrapper}>
-      <View style={styles.searchRow}>
+      {showSearch ? <View style={styles.searchRow}>
         <TextInput
           value={query}
           onChangeText={setQuery}
@@ -178,8 +184,8 @@ export function ActivitiesMap({
           disabled={query.trim().length < 3}
           style={styles.searchButton}
         />
-      </View>
-      {searchError ? <Text style={{ color: colors.danger }}>{searchError}</Text> : null}
+      </View> : null}
+      {showSearch && searchError ? <Text style={{ color: colors.danger }}>{searchError}</Text> : null}
       {results.map((result) => (
         <Text
           key={`${result.coordinates}`}
@@ -234,17 +240,15 @@ export function ActivitiesMap({
               ) {
                 const picked: [number, number] = [message.longitude!, message.latitude!];
                 setSelectedCenter(picked);
-                setPickedAddress('Buscando dirección…');
-                void reverseGeocode(picked[0], picked[1])
+                const rounded: [number, number] = [Number(picked[0].toFixed(6)), Number(picked[1].toFixed(6))];
+                const provisional = `Zona seleccionada (${rounded[1].toFixed(4)}, ${rounded[0].toFixed(4)})`;
+                setPickedAddress(provisional);
+                onLocationSelected?.(rounded, provisional);
+                void reverseGeocode(rounded[0], rounded[1])
                   .then((address) => {
                     setPickedAddress(address);
-                    onLocationSelected?.(picked, address);
-                  })
-                  .catch((error: unknown) =>
-                    setPickedAddress(
-                      error instanceof Error ? error.message : 'No se pudo encontrar la dirección.',
-                    ),
-                  );
+                    onLocationSelected?.(rounded, address);
+                  }).catch(() => undefined);
               }
             } catch {
               /* Ignore messages not sent by the map. */
