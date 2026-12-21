@@ -19,6 +19,53 @@ export interface ChatMessage {
   timestamp: string;
 }
 
+export interface FriendRequest {
+  _id: string;
+  user: ChatUser;
+}
+
+function extractUserArray(payload: unknown, keys: string[]): ChatUser[] {
+  let candidates: unknown = payload;
+  if (typeof candidates === 'object' && candidates !== null) {
+    const record = candidates as Record<string, unknown>;
+    for (const key of keys) if (Array.isArray(record[key])) { candidates = record[key]; break; }
+    if (!Array.isArray(candidates) && typeof record.data === 'object' && record.data !== null) {
+      const data = record.data as Record<string, unknown>;
+      for (const key of keys) if (Array.isArray(data[key])) { candidates = data[key]; break; }
+    }
+  }
+  if (!Array.isArray(candidates)) return [];
+  return candidates.flatMap((value) => {
+    if (typeof value !== 'object' || value === null) return [];
+    const candidate = value as Record<string, unknown>;
+    const nested = (candidate.user ?? candidate.friend ?? candidate.sender ?? candidate.from) as Record<string, unknown> | undefined;
+    const item = typeof nested === 'object' && nested !== null ? nested : candidate;
+    if (typeof item._id !== 'string' || typeof item.name !== 'string') return [];
+    return [{ _id: item._id, name: item.name, ...(typeof item.email === 'string' ? { email: item.email } : {}), ...(typeof item.avatarUrl === 'string' ? { avatarUrl: item.avatarUrl } : {}) }];
+  });
+}
+
+export async function getFriends(signal?: AbortSignal): Promise<ChatUser[]> {
+  return extractUserArray(await apiClient<unknown>('/users/friends', { signal }), ['friends', 'users', 'data', 'items']);
+}
+
+export async function getFriendRequests(signal?: AbortSignal): Promise<FriendRequest[]> {
+  const response = await apiClient<unknown>('/users/friends/requests', { signal });
+  let candidates: unknown = response;
+  if (typeof response === 'object' && response !== null) {
+    const record = response as Record<string, unknown>;
+    candidates = record.requests ?? record.data ?? record.items ?? response;
+  }
+  if (!Array.isArray(candidates)) return [];
+  return candidates.flatMap((value) => {
+    if (typeof value !== 'object' || value === null) return [];
+    const record = value as Record<string, unknown>;
+    const rawUser = (record.user ?? record.sender ?? record.from) as Record<string, unknown> | undefined;
+    if (typeof record._id !== 'string' || !rawUser || typeof rawUser._id !== 'string' || typeof rawUser.name !== 'string') return [];
+    return [{ _id: record._id, user: { _id: rawUser._id, name: rawUser.name, ...(typeof rawUser.email === 'string' ? { email: rawUser.email } : {}) } }];
+  });
+}
+
 function extractChatUsers(payload: unknown): ChatUser[] {
   let candidates: unknown = payload;
   if (typeof candidates === 'object' && candidates !== null) {
@@ -57,10 +104,20 @@ function extractChatUsers(payload: unknown): ChatUser[] {
   });
 }
 
-export async function getChatUsers(signal?: AbortSignal): Promise<ChatUser[]> {
-  const response = await apiClient<unknown>('/users/chat-users', { signal });
+export async function getChatUsers(signal?: AbortSignal, search?: string): Promise<ChatUser[]> {
+  const response = await apiClient<unknown>('/users/chat-users', { signal, params: { search } });
   if (response === null) throw new Error('El servidor no devolvió los usuarios del chat.');
   return extractChatUsers(response);
+}
+
+export async function sendFriendRequest(friendId: string): Promise<void> {
+  await apiClient(`/users/friends/${encodeURIComponent(friendId)}`, { method: 'POST' });
+}
+export async function respondFriendRequest(id: string, action: 'accept' | 'reject'): Promise<void> {
+  await apiClient(`/users/friends/requests/${encodeURIComponent(id)}/${action}`, { method: 'POST' });
+}
+export async function removeFriend(id: string): Promise<void> {
+  await apiClient(`/users/friends/${encodeURIComponent(id)}`, { method: 'DELETE' });
 }
 
 export function createChatSocket(accessToken: string): Socket {

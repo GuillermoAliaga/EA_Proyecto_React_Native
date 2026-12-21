@@ -85,9 +85,6 @@ export async function joinActivity(id: string): Promise<Activity | null> {
 }
 
 export async function leaveActivity(id: string, role: UserRole): Promise<Activity | null> {
-  if (role !== 'USER') {
-    throw new ApiError('Solo los usuarios pueden cancelar una inscripción.', 403);
-  }
   const response = await apiClient<unknown>(
     `/activities/${encodeURIComponent(id)}/participants`,
     { method: 'DELETE' },

@@ -15,14 +15,20 @@ import { Header } from '../../../src/components/layout/Header';
 import { radii } from '../../../src/config/theme';
 import { useAuth } from '../../../src/context/AuthContext';
 import { useTheme } from '../../../src/context/ThemeContext';
+import { useToast } from '../../../src/context/ToastContext';
 import type { Activity } from '../../../src/models';
 import { getActivities } from '../../../src/services/activity.service';
-import type { ChatMessage, ChatUser } from '../../../src/services/chat.service';
+import type { ChatMessage, ChatUser, FriendRequest } from '../../../src/services/chat.service';
 import {
   createChatSocket,
   getActivityRoom,
   getChatUsers,
+  getFriends,
+  getFriendRequests,
   getDirectRoom,
+  removeFriend,
+  respondFriendRequest,
+  sendFriendRequest,
 } from '../../../src/services/chat.service';
 
 function isChatMessage(value: unknown): value is ChatMessage {
@@ -48,7 +54,13 @@ function formatTime(timestamp: string): string {
 export default function ChatScreen() {
   const { user, accessToken } = useAuth();
   const { colors } = useTheme();
+  const { showToast } = useToast();
   const [contacts, setContacts] = useState<ChatUser[]>([]);
+  const [friendRequests, setFriendRequests] = useState<FriendRequest[]>([]);
+  const [userSearch, setUserSearch] = useState('');
+  const [searchResults, setSearchResults] = useState<ChatUser[]>([]);
+  const [sentRequests, setSentRequests] = useState<string[]>([]);
+  const [friendBusy, setFriendBusy] = useState<string | null>(null);
   const [joinedActivities, setJoinedActivities] = useState<Activity[]>([]);
   const [onlineIds, setOnlineIds] = useState<string[]>([]);
   const [contactsLoading, setContactsLoading] = useState(true);
@@ -72,13 +84,13 @@ export default function ChatScreen() {
     const controller = new AbortController();
     setContactsLoading(true);
     setContactsError(null);
-    void getChatUsers(controller.signal)
-      .then((result) => setContacts(result.filter((contact) => contact._id !== user?._id)))
+    void Promise.all([getFriends(controller.signal), getFriendRequests(controller.signal)])
+      .then(([friends, requests]) => { setContacts(friends.filter((contact) => contact._id !== user?._id)); setFriendRequests(requests); })
       .catch((error: unknown) => {
         if (controller.signal.aborted) return;
         setContacts([]);
         setContactsError(
-          error instanceof Error ? error.message : 'No se pudieron cargar los usuarios.',
+          error instanceof Error ? error.message : 'No se pudieron cargar las amistades.',
         );
       })
       .finally(() => {
@@ -86,6 +98,33 @@ export default function ChatScreen() {
       });
     return () => controller.abort();
   }, [contactsRetry, user?._id]);
+
+  useEffect(() => {
+    const query = userSearch.trim();
+    if (query.length < 2) { setSearchResults([]); return; }
+    const controller = new AbortController();
+    const timer = setTimeout(() => { void getChatUsers(controller.signal, query).then((result) => setSearchResults(result.filter((person) => person._id !== user?._id))).catch(() => { if (!controller.signal.aborted) setSearchResults([]); }); }, 350);
+    return () => { clearTimeout(timer); controller.abort(); };
+  }, [userSearch, user?._id]);
+
+  const refreshFriends = useCallback(async () => { setContacts(await getFriends()); }, []);
+  const refreshRequests = useCallback(async () => { setFriendRequests(await getFriendRequests()); }, []);
+
+  const addFriend = async (person: ChatUser) => {
+    try { setFriendBusy(person._id); await sendFriendRequest(person._id); await Promise.all([refreshFriends(), refreshRequests()]); setSentRequests((ids) => [...ids, person._id]); showToast('Solicitud de amistad enviada.'); }
+    catch (e) { showToast(e instanceof Error ? e.message : 'No se pudo enviar la solicitud.'); }
+    finally { setFriendBusy(null); }
+  };
+  const handleFriendRequest = async (request: FriendRequest, action: 'accept' | 'reject') => {
+    try { setFriendBusy(request._id); await respondFriendRequest(request._id, action); await Promise.all([refreshFriends(), refreshRequests()]); showToast(action === 'accept' ? 'Solicitud aceptada.' : 'Solicitud rechazada.'); }
+    catch (e) { showToast(e instanceof Error ? e.message : 'No se pudo actualizar la solicitud.'); }
+    finally { setFriendBusy(null); }
+  };
+  const handleRemoveFriend = async (friend: ChatUser) => {
+    try { setFriendBusy(friend._id); await removeFriend(friend._id); setContacts((items) => items.filter((item) => item._id !== friend._id)); if (room === (user ? getDirectRoom(user._id, friend._id) : '')) joinRoom('general', 'Sala general'); showToast('Amigo eliminado.'); }
+    catch (e) { showToast(e instanceof Error ? e.message : 'No se pudo eliminar al amigo.'); }
+    finally { setFriendBusy(null); }
+  };
 
   useEffect(() => {
     if (!user?._id) return;
@@ -153,6 +192,9 @@ export default function ChatScreen() {
         setChatError(payload.message);
       }
     });
+    socket.on('friend:request', () => { void refreshRequests().catch(() => undefined); });
+    socket.on('friend:accepted', () => { void refreshFriends().catch(() => undefined); void refreshRequests().catch(() => undefined); });
+    socket.on('inbox:notification', () => { void refreshRequests().catch(() => undefined); void refreshFriends().catch(() => undefined); });
     socket.connect();
 
     return () => {
@@ -160,7 +202,7 @@ export default function ChatScreen() {
       socket.disconnect();
       socketRef.current = null;
     };
-  }, [accessToken]);
+  }, [accessToken, refreshFriends, refreshRequests]);
 
   const joinRoom = useCallback((nextRoom: string, title: string) => {
     if (!nextRoom || nextRoom === activeRoomRef.current) return;
@@ -249,8 +291,23 @@ export default function ChatScreen() {
         </View>
 
         <View style={[styles.contactsPanel, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+          <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>BUSCAR PERSONAS</Text>
+          <TextInput value={userSearch} onChangeText={setUserSearch} placeholder="Buscar por nombre" placeholderTextColor={colors.textSecondary} style={[styles.searchInput, { color: colors.text, backgroundColor: colors.surfaceAlt, borderColor: colors.borderStrong }]} />
+          {userSearch.trim().length >= 2 ? searchResults.length ? searchResults.map((person) => {
+            const alreadyFriend = contacts.some((friend) => friend._id === person._id);
+            const sent = sentRequests.includes(person._id);
+            return <View key={person._id} style={styles.personRow}><Text numberOfLines={1} style={[styles.personName, { color: colors.text }]}>{person.name}</Text><Pressable disabled={alreadyFriend || sent || friendBusy === person._id} onPress={() => void addFriend(person)} style={[styles.friendAction, { backgroundColor: alreadyFriend ? colors.tertiaryLight : colors.primaryLight }]}><Text style={{ color: alreadyFriend ? colors.tertiary : colors.primarySoft, fontWeight: '700' }}>{alreadyFriend ? 'Amigos' : sent ? 'Enviada' : friendBusy === person._id ? '…' : 'Añadir amigo'}</Text></Pressable></View>;
+          }) : <Text style={[styles.hint, { color: colors.textSecondary }]}>No se encontraron usuarios.</Text> : <Text style={[styles.hint, { color: colors.textSecondary }]}>Escribe al menos dos caracteres.</Text>}
+        </View>
+
+        {friendRequests.length ? <View style={[styles.contactsPanel, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+          <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>SOLICITUDES RECIBIDAS ({friendRequests.length})</Text>
+          {friendRequests.map((request) => <View key={request._id} style={styles.personRow}><Text numberOfLines={1} style={[styles.personName, { color: colors.text }]}>{request.user.name}</Text><View style={styles.requestActions}><Pressable disabled={friendBusy === request._id} onPress={() => void handleFriendRequest(request, 'accept')}><Text style={[styles.requestLabel, { color: colors.tertiary }]}>Aceptar</Text></Pressable><Pressable disabled={friendBusy === request._id} onPress={() => void handleFriendRequest(request, 'reject')}><Text style={[styles.requestLabel, { color: colors.danger }]}>Rechazar</Text></Pressable></View></View>)}
+        </View> : null}
+
+        <View style={[styles.contactsPanel, { backgroundColor: colors.surface, borderColor: colors.border }]}>
           <View style={styles.contactsHeading}>
-            <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>PERSONAS</Text>
+            <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>AMIGOS</Text>
             <Text style={[styles.onlineSummary, { color: colors.tertiary }]}>
               {onlineCount} conectadas
             </Text>
@@ -266,7 +323,7 @@ export default function ChatScreen() {
             <Text style={[styles.hint, { color: colors.textSecondary }]}>Cargando usuarios...</Text>
           ) : contacts.length === 0 ? (
             <Text style={[styles.hint, { color: colors.textSecondary }]}>
-              No hay otros usuarios disponibles todavía.
+              Todavía no tienes amigos añadidos.
             </Text>
           ) : (
             <ScrollView
@@ -279,36 +336,13 @@ export default function ChatScreen() {
                 const selected = room === contactRoom;
                 const isOnline = onlineIds.includes(contact._id);
                 return (
-                  <Pressable
-                    key={contact._id}
-                    accessibilityRole="button"
-                    accessibilityLabel={`${contact.name}, ${isOnline ? 'conectado' : 'desconectado'}`}
-                    accessibilityState={{ selected }}
-                    onPress={() => openDirect(contact)}
-                    style={[
-                      styles.contact,
-                      {
-                        backgroundColor: selected ? colors.primaryLight : colors.surfaceAlt,
-                        borderColor: selected ? colors.primaryBorder : colors.border,
-                      },
-                    ]}
-                  >
-                    <View
-                      style={[
-                        styles.presenceDot,
-                        { backgroundColor: isOnline ? colors.tertiary : colors.textSecondary },
-                      ]}
-                    />
-                    <Text
-                      numberOfLines={1}
-                      style={[
-                        styles.contactName,
-                        { color: selected ? colors.primarySoft : colors.text },
-                      ]}
-                    >
-                      {contact.name}
-                    </Text>
-                  </Pressable>
+                  <View key={contact._id} style={[styles.contact, { backgroundColor: selected ? colors.primaryLight : colors.surfaceAlt, borderColor: selected ? colors.primaryBorder : colors.border }]}>
+                    <Pressable accessibilityRole="button" accessibilityLabel={`${contact.name}, ${isOnline ? 'conectado' : 'desconectado'}`} accessibilityState={{ selected }} onPress={() => openDirect(contact)} style={styles.contactOpen}>
+                      <View style={[styles.presenceDot, { backgroundColor: isOnline ? colors.tertiary : colors.textSecondary }]} />
+                      <Text numberOfLines={1} style={[styles.contactName, { color: selected ? colors.primarySoft : colors.text }]}>{contact.name}</Text>
+                    </Pressable>
+                    <Pressable accessibilityRole="button" accessibilityLabel={`Eliminar a ${contact.name} de amigos`} disabled={friendBusy === contact._id} onPress={() => void handleRemoveFriend(contact)}><Text style={[styles.removeFriend, { color: colors.danger }]}>Eliminar</Text></Pressable>
+                  </View>
                 );
               })}
             </ScrollView>
@@ -495,6 +529,14 @@ const styles = StyleSheet.create({
   connectionDot: { width: 8, height: 8, borderRadius: 4 },
   connectionText: { fontSize: 12, fontWeight: '600' },
   contactsPanel: { padding: 12, borderWidth: 1, borderRadius: 14, gap: 10 },
+  searchInput: { minHeight: 42, borderRadius: 12, borderWidth: 1, paddingHorizontal: 12 },
+  personRow: { minHeight: 42, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
+  personName: { flex: 1, fontSize: 14, fontWeight: '600' },
+  friendAction: { paddingHorizontal: 11, paddingVertical: 8, borderRadius: 18 },
+  requestActions: { flexDirection: 'row', gap: 14 },
+  requestLabel: { fontSize: 13, fontWeight: '700' },
+  removeFriend: { fontSize: 10, fontWeight: '700' },
+  contactOpen: { flexDirection: 'row', alignItems: 'center', gap: 7, flex: 1 },
   contactsHeading: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   contactsError: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
   sectionTitle: { fontSize: 11, fontWeight: '700', letterSpacing: 0.6 },
