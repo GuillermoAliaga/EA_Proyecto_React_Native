@@ -21,6 +21,7 @@ import {
   leaveActivity,
   restoreActivity,
   softDeleteActivity,
+  updateActivity,
 } from '../../../../src/services/activity.service';
 import { getCategories } from '../../../../src/services/category.service';
 import type { CategoryOption } from '../../../../src/services/category.service';
@@ -32,7 +33,7 @@ import { getFriends } from '../../../../src/services/user.service';
 import type { ChatUser } from '../../../../src/services/chat.service';
 import { inviteFriend } from '../../../../src/services/activity.service';
 
-const PAGE_SIZE = 8;
+const PAGE_SIZE = 10;
 const ACTIVITY_STATUSES: ActivityStatus[] = ['OPEN', 'FULL', 'COMPLETED', 'CANCELLED'];
 type ActivitiesView = 'list' | 'map';
 
@@ -83,6 +84,8 @@ export default function ActivitiesScreen() {
   const [view, setView] = useState<ActivitiesView>('list');
   const [friends, setFriends] = useState<ChatUser[]>([]);
   const [inviteActivity, setInviteActivity] = useState<Activity | null>(null);
+  const [onlyMine, setOnlyMine] = useState(false);
+  const [totalActivities, setTotalActivities] = useState(0);
 
   useEffect(() => setSearchText(search), [search]);
 
@@ -121,15 +124,15 @@ export default function ActivitiesScreen() {
 
   const query = useMemo(
     () => ({
-      page,
-      limit: PAGE_SIZE,
+      page: onlyMine ? 1 : page,
+      limit: onlyMine ? 100 : PAGE_SIZE,
       search: search || undefined,
-      category: category || undefined,
-      subcategory: subcategory || undefined,
+      category: category ? (onlyMine ? category.toUpperCase() : category) : undefined,
+      subcategory: onlyMine ? undefined : subcategory || undefined,
       status: status || undefined,
-      showDeleted: isAdmin ? showDeleted : undefined,
+      showDeleted: onlyMine ? false : isAdmin ? showDeleted : undefined,
     }),
-    [page, search, category, subcategory, status, isAdmin, showDeleted],
+    [page, search, category, subcategory, status, isAdmin, showDeleted, onlyMine],
   );
 
   useEffect(() => {
@@ -140,11 +143,13 @@ export default function ActivitiesScreen() {
       .then((result) => {
         setActivities(result.data);
         setTotalPages(result.totalPages);
+        setTotalActivities(result.totalDocs);
       })
       .catch((requestError: unknown) => {
         if (controller.signal.aborted) return;
         setActivities([]);
         setTotalPages(0);
+        setTotalActivities(0);
         setError(
           requestError instanceof Error
             ? requestError.message
@@ -159,7 +164,7 @@ export default function ActivitiesScreen() {
 
   useEffect(() => {
     setSelectedIds([]);
-  }, [page, search, category, subcategory, status, showDeleted]);
+  }, [page, search, category, subcategory, status, showDeleted, onlyMine]);
 
   const updateFilters = useCallback(
     (next: { category?: string; status?: string; showDeleted?: boolean }) => {
@@ -224,6 +229,20 @@ export default function ActivitiesScreen() {
   };
 
   const selectedCategory = categories.find((item) => item.slug === category);
+  const visibleActivities = useMemo(() => onlyMine
+    ? activities.filter((activity) => {
+      const creatorId = typeof activity.creatorId === 'string' ? activity.creatorId : activity.creatorId?._id;
+      return creatorId === user?._id;
+    })
+    : activities, [activities, onlyMine, user?._id]);
+  const setStatusQuickly = (activity: Activity, nextStatus: 'COMPLETED' | 'CANCELLED') => {
+    const finalizing = nextStatus === 'COMPLETED';
+    confirmAction(
+      finalizing ? 'Finalizar actividad' : 'Cancelar actividad',
+      finalizing ? `¿Marcar «${activity.title}» como finalizada?` : `¿Cancelar «${activity.title}»?`,
+      () => void runMutation(activity._id, () => updateActivity(activity._id, { status: nextStatus }), finalizing ? 'Actividad finalizada.' : 'Actividad cancelada.'),
+    );
+  };
   const toggleParticipation = (activity: Activity) => {
     const enrolled = activity.participants.some(
       (participant) => participant.userId === user?._id,
@@ -262,6 +281,13 @@ export default function ActivitiesScreen() {
         }}
         returnKeyType="search"
       />
+      <View style={[styles.viewToggle, styles.authorshipToggle, { borderColor: colors.borderStrong, backgroundColor: colors.surfaceSolid }]}>
+        {[{ mine: false, label: 'Todas' }, { mine: true, label: role === 'STORE_HOST' ? 'Mis actividades' : 'Organizadas por mí' }].map((option) => {
+          const selected = onlyMine === option.mine;
+          return <Pressable key={option.label} accessibilityRole="button" accessibilityState={{ selected }} onPress={() => { setOnlyMine(option.mine); router.setParams({ page: '1' }); setSelectedIds([]); }} style={[styles.authorshipOption, selected && { backgroundColor: colors.primary }]}><Text style={[styles.viewOptionText, { color: selected ? colors.onPrimary : colors.textSecondary }]}>{option.label}</Text></Pressable>;
+        })}
+      </View>
+      <Text style={[styles.resultCount, { color: colors.textSecondary }]}>{onlyMine ? visibleActivities.length : totalActivities} actividades</Text>
       <View style={styles.filters}>
         <View style={[styles.pickerWrap, { borderColor: colors.borderStrong, backgroundColor: colors.surfaceAlt }]}>
           <Picker
@@ -349,7 +375,7 @@ export default function ActivitiesScreen() {
           <LoadingView title="Cargando actividades..." />
         ) : (
           <ActivitiesMap
-            activities={activities}
+            activities={visibleActivities}
             userId={user?._id}
             role={role}
             busyId={busyId}
@@ -422,7 +448,7 @@ export default function ActivitiesScreen() {
             tintColor={colors.primary}
           />
         }
-        data={view === 'map' || error || (loading && activities.length === 0) ? [] : activities}
+        data={view === 'map' || error || (loading && activities.length === 0) ? [] : visibleActivities}
         keyExtractor={(item) => item._id}
         ListHeaderComponent={listHeader}
         renderItem={({ item }) => (
@@ -454,6 +480,8 @@ export default function ActivitiesScreen() {
                 params: { id: item._id },
               })
             }
+            onComplete={() => setStatusQuickly(item, 'COMPLETED')}
+            onCancel={() => setStatusQuickly(item, 'CANCELLED')}
             onArchive={() =>
               confirmAction(
                 'Archivar actividad',
@@ -514,7 +542,7 @@ export default function ActivitiesScreen() {
           )
         }
         ListFooterComponent={
-          activities.length > 0 ? (
+          !onlyMine && visibleActivities.length > 0 ? (
             <View style={styles.pagination}>
               <AppButton
                 title="Anterior"
@@ -561,6 +589,9 @@ const styles = StyleSheet.create({
     borderRadius: radii.pill,
   },
   viewOptionText: { fontSize: 13, fontWeight: '700' },
+  authorshipToggle: { alignSelf: 'stretch' },
+  authorshipOption: { flex: 1, minHeight: 38, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 10, borderRadius: radii.pill },
+  resultCount: { fontSize: 12, fontWeight: '600' },
   pickerWrap: {
     flex: 1,
     minHeight: 48,

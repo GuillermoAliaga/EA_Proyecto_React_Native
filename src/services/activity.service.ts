@@ -35,7 +35,7 @@ export async function getActivities(
       category: params.category,
       subcategory: params.subcategory,
       status: params.status,
-      showDeleted: params.showDeleted ? 'true' : undefined,
+      showDeleted: params.showDeleted === undefined ? undefined : String(params.showDeleted),
     },
     signal,
   });
