@@ -1,5 +1,6 @@
 import { ApiError, apiClient } from './apiClient';
 import type { Activity, ActivityInput, PaginatedResponse, UserRole } from '../models';
+import type { ChatMessage } from './chat.service';
 
 export interface ActivityListParams {
   page?: number;
@@ -82,6 +83,10 @@ export async function joinActivity(id: string): Promise<Activity | null> {
     { method: 'POST' },
   );
   return response ? unwrapActivity(response) : null;
+}
+
+export async function inviteFriend(id: string, friendId: string): Promise<{ message: ChatMessage } | null> {
+  return apiClient<{ message: ChatMessage }>(`/activities/${encodeURIComponent(id)}/invite`, { method: 'POST', body: { friendId } });
 }
 
 export async function leaveActivity(id: string, role: UserRole): Promise<Activity | null> {

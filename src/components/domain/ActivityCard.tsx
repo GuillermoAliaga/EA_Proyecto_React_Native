@@ -23,6 +23,7 @@ interface ActivityCardProps {
   onRestore?: () => void;
   onDelete?: () => void;
   onReport?: () => void;
+  onInvite?: () => void;
 }
 
 function formatPrice(price: number): string {
@@ -71,6 +72,7 @@ export function ActivityCard({
   onRestore,
   onDelete,
   onReport,
+  onInvite,
 }: ActivityCardProps) {
   const { colors } = useTheme();
   const router = useRouter();
@@ -172,6 +174,7 @@ export function ActivityCard({
       </View>
 
       <View style={[styles.footer, { borderTopColor: colors.border }]}>
+        {onInvite && activity.status === 'OPEN' && participantCount < maxParticipants ? <AppButton title="Invitar amigo" variant="secondary" size="sm" onPress={onInvite} /> : null}
         {role === 'USER' && isEnrolled ? (
           <View style={styles.enrolledRow}>
             <AppBadge label="Inscrito" variant="mint" dot />
