@@ -37,6 +37,7 @@ export default function ProtectedLayout() {
       }}
     >
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+      <Stack.Screen name="activities/[id]" options={{ title: 'Detalle de actividad' }} />
       <Stack.Screen name="activities/new" options={{ title: 'Nueva actividad' }} />
       <Stack.Screen name="activities/[id]/edit" options={{ title: 'Editar actividad' }} />
       <Stack.Screen name="reports/index" options={{ title: 'Denuncias' }} />
