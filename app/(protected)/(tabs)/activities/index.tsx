@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Alert, FlatList, Pressable, RefreshControl, StyleSheet, Switch, Text, View } from 'react-native';
+import { Alert, FlatList, Modal, Pressable, RefreshControl, StyleSheet, Switch, Text, View } from 'react-native';
 import { Picker } from '@react-native-picker/picker';
 import { router, useLocalSearchParams } from 'expo-router';
 import { ActivityCard } from '../../../../src/components/domain/ActivityCard';
@@ -28,6 +28,9 @@ import { useToast } from '../../../../src/context/ToastContext';
 import { useTheme } from '../../../../src/context/ThemeContext';
 import { radii } from '../../../../src/config/theme';
 import { categoryLabel, subcategoryLabel } from '../../../../src/utils/category-labels';
+import { getFriends } from '../../../../src/services/user.service';
+import type { ChatUser } from '../../../../src/services/chat.service';
+import { inviteFriend } from '../../../../src/services/activity.service';
 
 const PAGE_SIZE = 8;
 const ACTIVITY_STATUSES: ActivityStatus[] = ['OPEN', 'FULL', 'COMPLETED', 'CANCELLED'];
@@ -78,8 +81,19 @@ export default function ActivitiesScreen() {
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [view, setView] = useState<ActivitiesView>('list');
+  const [friends, setFriends] = useState<ChatUser[]>([]);
+  const [inviteActivity, setInviteActivity] = useState<Activity | null>(null);
 
   useEffect(() => setSearchText(search), [search]);
+
+  useEffect(() => { const controller = new AbortController(); void getFriends(controller.signal).then(setFriends).catch(() => { if (!controller.signal.aborted) setFriends([]); }); return () => controller.abort(); }, []);
+
+  const inviteSelectedFriend = async (friend: ChatUser) => {
+    if (!inviteActivity) return;
+    try { setBusyId(`invite:${inviteActivity._id}`); await inviteFriend(inviteActivity._id, friend._id); showToast(`Invitación enviada a ${friend.name}.`); setInviteActivity(null); }
+    catch (e) { showToast(e instanceof Error ? e.message : 'No se pudo enviar la invitación.'); }
+    finally { setBusyId(null); }
+  };
 
   useEffect(() => {
     if (debouncedSearch === search) return;
@@ -426,6 +440,7 @@ export default function ActivitiesScreen() {
                 'Te has inscrito en la actividad.',
               )
             }
+            onInvite={user && friends.length > 0 && item.status === 'OPEN' && item.participants.length < item.capacity.maxParticipants ? () => setInviteActivity(item) : undefined}
             onLeave={() =>
               void runMutation(
                 item._id,
@@ -520,6 +535,9 @@ export default function ActivitiesScreen() {
           ) : undefined
         }
       />
+      <Modal visible={Boolean(inviteActivity)} transparent animationType="slide" onRequestClose={() => setInviteActivity(null)}>
+        <View style={styles.modalBackdrop}><View style={[styles.modalCard, { backgroundColor: colors.surface, borderColor: colors.border }]}><Text style={[styles.modalTitle, { color: colors.text }]}>Invitar amigo</Text>{inviteActivity ? <Text style={{ color: colors.textSecondary }}>{inviteActivity.title}</Text> : null}<FlatList data={friends} keyExtractor={(friend) => friend._id} style={{ maxHeight: 320 }} ListEmptyComponent={<Text style={{ color: colors.textSecondary }}>No tienes amigos para invitar.</Text>} renderItem={({ item }) => <Pressable onPress={() => void inviteSelectedFriend(item)} style={[styles.friendOption, { borderColor: colors.border }]}><Text style={{ color: colors.text, fontWeight: '700' }}>{item.name}</Text></Pressable>} /><AppButton title="Cancelar" variant="secondary" size="sm" onPress={() => setInviteActivity(null)} /></View></View>
+      </Modal>
     </ScreenWrapper>
   );
 }
@@ -572,4 +590,8 @@ const styles = StyleSheet.create({
     paddingVertical: 16,
   },
   pageLabel: { fontSize: 13 },
+  modalBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.55)', justifyContent: 'center', padding: 24 },
+  modalCard: { borderWidth: 1, borderRadius: 18, padding: 18, gap: 12 },
+  modalTitle: { fontSize: 20, fontWeight: '800' },
+  friendOption: { paddingVertical: 13, borderBottomWidth: 1 },
 });

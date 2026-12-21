@@ -1,6 +1,7 @@
 import { io } from 'socket.io-client';
 import type { Socket } from 'socket.io-client';
 import type { User } from '../models/user.model';
+import type { Activity } from '../models/activity.model';
 import { environment } from '../config/environment';
 import { apiClient } from './apiClient';
 
@@ -9,6 +10,8 @@ export interface ChatUser {
   name: string;
   email?: string;
   avatarUrl?: string;
+  isFriend?: boolean;
+  requestStatus?: 'sent' | 'received' | 'friends' | null;
 }
 
 export interface ChatMessage {
@@ -17,6 +20,18 @@ export interface ChatMessage {
   user: Pick<User, '_id' | 'name'>;
   text: string;
   timestamp: string;
+  type?: 'activity_invite' | 'friend_joined_activity' | string;
+  activity?: ChatMessageActivity;
+}
+
+export interface ChatMessageActivity extends Partial<Activity> {
+  _id: string;
+  title?: string;
+  category?: string;
+  addressName?: string;
+  date?: string;
+  schedule?: Activity['schedule'];
+  location?: Activity['location'];
 }
 
 export interface FriendRequest {
