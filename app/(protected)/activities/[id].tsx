@@ -28,7 +28,7 @@ export default function ActivityDetailsScreen() {
   const load = useCallback(async (signal?: AbortSignal) => { setError(null); try { setActivity(await getActivity(id, signal)); } catch (e) { if (!signal?.aborted) setError(e instanceof Error ? e.message : 'No se pudo cargar la actividad.'); } finally { if (!signal?.aborted) setLoading(false); } }, [id]);
   useEffect(() => { const controller = new AbortController(); void load(controller.signal); return () => controller.abort(); }, [load]);
   if (loading) return <LoadingView title="Cargando actividad..." />;
-  if (error || !activity) return <ScreenWrapper><ErrorView title="No se pudo cargar la actividad" description={error ?? 'La actividad no está disponible.'} onRetry={() => { setLoading(true); void load(); }} /><AppButton title="Volver" variant="secondary" onPress={() => router.back()} /></ScreenWrapper>;
+  if (error || !activity) return <ScreenWrapper><ErrorView title="No se pudo cargar la actividad" description={error ?? 'La actividad no está disponible.'} onRetry={() => { setLoading(true); void load(); }} /><AppButton title="Volver al listado de actividades" variant="secondary" onPress={() => router.replace('/activities')} /></ScreenWrapper>;
   const participants = Array.isArray(activity.participants) ? activity.participants : [];
   const enrolled = Boolean(user && participants.some((person) => isParticipant(person, user._id)));
   const full = participants.length >= activity.capacity.maxParticipants || activity.status === 'FULL';
