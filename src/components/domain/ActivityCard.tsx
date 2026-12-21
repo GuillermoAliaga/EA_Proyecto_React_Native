@@ -1,4 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useRouter } from 'expo-router';
 import { radii } from '../../config/theme';
 import type { Activity, UserRole } from '../../models';
 import { useTheme } from '../../context/ThemeContext';
@@ -72,6 +73,7 @@ export function ActivityCard({
   onReport,
 }: ActivityCardProps) {
   const { colors } = useTheme();
+  const router = useRouter();
   const maxParticipants = activity.capacity.maxParticipants;
   const participantCount = activity.participants.length;
   const occupancy = maxParticipants > 0 ? participantCount / maxParticipants : 0;
@@ -120,7 +122,9 @@ export function ActivityCard({
         </View>
       </View>
 
-      <Text style={[styles.title, { color: colors.text }]}>{activity.title}</Text>
+      <Pressable accessibilityRole="link" onPress={() => router.push(`/(protected)/activities/${encodeURIComponent(activity._id)}` as never)}>
+        <Text style={[styles.title, { color: colors.text }]}>{activity.title}</Text>
+      </Pressable>
 
       <View style={styles.badges}>
         <AppBadge
