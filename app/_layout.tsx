@@ -5,6 +5,7 @@ import { AuthProvider, useAuth } from '../src/context/AuthContext';
 import { ToastProvider } from '../src/context/ToastContext';
 import { LoadingView } from '../src/components/ui/StateViews';
 import { ThemeProvider, useTheme } from '../src/context/ThemeContext';
+import { NotificationProvider } from '../src/context/NotificationContext';
 
 function AppNavigator() {
   const { isInitializing } = useAuth();
@@ -33,7 +34,7 @@ export default function RootLayout() {
       <ThemeProvider>
         <AuthProvider>
           <ToastProvider>
-            <AppNavigator />
+            <NotificationProvider><AppNavigator /></NotificationProvider>
           </ToastProvider>
         </AuthProvider>
       </ThemeProvider>
