@@ -108,12 +108,20 @@ export async function register(input: {
   name: string;
   email: string;
   password: string;
+  requestStoreHost?: boolean;
+  storeRequestNote?: string;
 }): Promise<void> {
   await apiClient('/auth/register', {
     method: 'POST',
     auth: false,
     skipAuthRefresh: true,
-    body: { name: input.name, email: input.email, password: input.password },
+    body: {
+      name: input.name,
+      email: input.email,
+      password: input.password,
+      ...(input.requestStoreHost ? { requestStoreHost: true } : {}),
+      ...(input.requestStoreHost && input.storeRequestNote?.trim() ? { storeRequestNote: input.storeRequestNote.trim() } : {}),
+    },
   });
 }
 

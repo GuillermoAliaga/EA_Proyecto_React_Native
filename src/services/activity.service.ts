@@ -1,5 +1,6 @@
 import { ApiError, apiClient } from './apiClient';
 import type { Activity, ActivityInput, PaginatedResponse, UserRole } from '../models';
+import type { ChatMessage } from './chat.service';
 
 export interface ActivityListParams {
   page?: number;
@@ -34,7 +35,7 @@ export async function getActivities(
       category: params.category,
       subcategory: params.subcategory,
       status: params.status,
-      showDeleted: params.showDeleted ? 'true' : undefined,
+      showDeleted: params.showDeleted === undefined ? undefined : String(params.showDeleted),
     },
     signal,
   });
@@ -84,10 +85,11 @@ export async function joinActivity(id: string): Promise<Activity | null> {
   return response ? unwrapActivity(response) : null;
 }
 
+export async function inviteFriend(id: string, friendId: string): Promise<{ message: ChatMessage } | null> {
+  return apiClient<{ message: ChatMessage }>(`/activities/${encodeURIComponent(id)}/invite`, { method: 'POST', body: { friendId } });
+}
+
 export async function leaveActivity(id: string, role: UserRole): Promise<Activity | null> {
-  if (role !== 'USER') {
-    throw new ApiError('Solo los usuarios pueden cancelar una inscripción.', 403);
-  }
   const response = await apiClient<unknown>(
     `/activities/${encodeURIComponent(id)}/participants`,
     { method: 'DELETE' },

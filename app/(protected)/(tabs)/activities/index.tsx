@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Alert, FlatList, Pressable, RefreshControl, StyleSheet, Switch, Text, View } from 'react-native';
+import { Alert, FlatList, Modal, Pressable, RefreshControl, StyleSheet, Switch, Text, View } from 'react-native';
 import { Picker } from '@react-native-picker/picker';
 import { router, useLocalSearchParams } from 'expo-router';
 import { ActivityCard } from '../../../../src/components/domain/ActivityCard';
@@ -21,6 +21,7 @@ import {
   leaveActivity,
   restoreActivity,
   softDeleteActivity,
+  updateActivity,
 } from '../../../../src/services/activity.service';
 import { getCategories } from '../../../../src/services/category.service';
 import type { CategoryOption } from '../../../../src/services/category.service';
@@ -28,8 +29,11 @@ import { useToast } from '../../../../src/context/ToastContext';
 import { useTheme } from '../../../../src/context/ThemeContext';
 import { radii } from '../../../../src/config/theme';
 import { categoryLabel, subcategoryLabel } from '../../../../src/utils/category-labels';
+import { getFriends } from '../../../../src/services/user.service';
+import type { ChatUser } from '../../../../src/services/chat.service';
+import { inviteFriend } from '../../../../src/services/activity.service';
 
-const PAGE_SIZE = 8;
+const PAGE_SIZE = 10;
 const ACTIVITY_STATUSES: ActivityStatus[] = ['OPEN', 'FULL', 'COMPLETED', 'CANCELLED'];
 type ActivitiesView = 'list' | 'map';
 
@@ -78,8 +82,21 @@ export default function ActivitiesScreen() {
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [view, setView] = useState<ActivitiesView>('list');
+  const [friends, setFriends] = useState<ChatUser[]>([]);
+  const [inviteActivity, setInviteActivity] = useState<Activity | null>(null);
+  const [onlyMine, setOnlyMine] = useState(false);
+  const [totalActivities, setTotalActivities] = useState(0);
 
   useEffect(() => setSearchText(search), [search]);
+
+  useEffect(() => { const controller = new AbortController(); void getFriends(controller.signal).then(setFriends).catch(() => { if (!controller.signal.aborted) setFriends([]); }); return () => controller.abort(); }, []);
+
+  const inviteSelectedFriend = async (friend: ChatUser) => {
+    if (!inviteActivity) return;
+    try { setBusyId(`invite:${inviteActivity._id}`); await inviteFriend(inviteActivity._id, friend._id); showToast(`Invitación enviada a ${friend.name}.`); setInviteActivity(null); }
+    catch (e) { showToast(e instanceof Error ? e.message : 'No se pudo enviar la invitación.'); }
+    finally { setBusyId(null); }
+  };
 
   useEffect(() => {
     if (debouncedSearch === search) return;
@@ -107,15 +124,15 @@ export default function ActivitiesScreen() {
 
   const query = useMemo(
     () => ({
-      page,
-      limit: PAGE_SIZE,
+      page: onlyMine ? 1 : page,
+      limit: onlyMine ? 100 : PAGE_SIZE,
       search: search || undefined,
-      category: category || undefined,
-      subcategory: subcategory || undefined,
+      category: category ? (onlyMine ? category.toUpperCase() : category) : undefined,
+      subcategory: onlyMine ? undefined : subcategory || undefined,
       status: status || undefined,
-      showDeleted: isAdmin ? showDeleted : undefined,
+      showDeleted: onlyMine ? false : isAdmin ? showDeleted : undefined,
     }),
-    [page, search, category, subcategory, status, isAdmin, showDeleted],
+    [page, search, category, subcategory, status, isAdmin, showDeleted, onlyMine],
   );
 
   useEffect(() => {
@@ -126,11 +143,13 @@ export default function ActivitiesScreen() {
       .then((result) => {
         setActivities(result.data);
         setTotalPages(result.totalPages);
+        setTotalActivities(result.totalDocs);
       })
       .catch((requestError: unknown) => {
         if (controller.signal.aborted) return;
         setActivities([]);
         setTotalPages(0);
+        setTotalActivities(0);
         setError(
           requestError instanceof Error
             ? requestError.message
@@ -145,7 +164,7 @@ export default function ActivitiesScreen() {
 
   useEffect(() => {
     setSelectedIds([]);
-  }, [page, search, category, subcategory, status, showDeleted]);
+  }, [page, search, category, subcategory, status, showDeleted, onlyMine]);
 
   const updateFilters = useCallback(
     (next: { category?: string; status?: string; showDeleted?: boolean }) => {
@@ -210,6 +229,20 @@ export default function ActivitiesScreen() {
   };
 
   const selectedCategory = categories.find((item) => item.slug === category);
+  const visibleActivities = useMemo(() => onlyMine
+    ? activities.filter((activity) => {
+      const creatorId = typeof activity.creatorId === 'string' ? activity.creatorId : activity.creatorId?._id;
+      return creatorId === user?._id;
+    })
+    : activities, [activities, onlyMine, user?._id]);
+  const setStatusQuickly = (activity: Activity, nextStatus: 'COMPLETED' | 'CANCELLED') => {
+    const finalizing = nextStatus === 'COMPLETED';
+    confirmAction(
+      finalizing ? 'Finalizar actividad' : 'Cancelar actividad',
+      finalizing ? `¿Marcar «${activity.title}» como finalizada?` : `¿Cancelar «${activity.title}»?`,
+      () => void runMutation(activity._id, () => updateActivity(activity._id, { status: nextStatus }), finalizing ? 'Actividad finalizada.' : 'Actividad cancelada.'),
+    );
+  };
   const toggleParticipation = (activity: Activity) => {
     const enrolled = activity.participants.some(
       (participant) => participant.userId === user?._id,
@@ -248,6 +281,13 @@ export default function ActivitiesScreen() {
         }}
         returnKeyType="search"
       />
+      <View style={[styles.viewToggle, styles.authorshipToggle, { borderColor: colors.borderStrong, backgroundColor: colors.surfaceSolid }]}>
+        {[{ mine: false, label: 'Todas' }, { mine: true, label: role === 'STORE_HOST' ? 'Mis actividades' : 'Organizadas por mí' }].map((option) => {
+          const selected = onlyMine === option.mine;
+          return <Pressable key={option.label} accessibilityRole="button" accessibilityState={{ selected }} onPress={() => { setOnlyMine(option.mine); router.setParams({ page: '1' }); setSelectedIds([]); }} style={[styles.authorshipOption, selected && { backgroundColor: colors.primary }]}><Text style={[styles.viewOptionText, { color: selected ? colors.onPrimary : colors.textSecondary }]}>{option.label}</Text></Pressable>;
+        })}
+      </View>
+      <Text style={[styles.resultCount, { color: colors.textSecondary }]}>{onlyMine ? visibleActivities.length : totalActivities} actividades</Text>
       <View style={styles.filters}>
         <View style={[styles.pickerWrap, { borderColor: colors.borderStrong, backgroundColor: colors.surfaceAlt }]}>
           <Picker
@@ -335,7 +375,7 @@ export default function ActivitiesScreen() {
           <LoadingView title="Cargando actividades..." />
         ) : (
           <ActivitiesMap
-            activities={activities}
+            activities={visibleActivities}
             userId={user?._id}
             role={role}
             busyId={busyId}
@@ -408,7 +448,7 @@ export default function ActivitiesScreen() {
             tintColor={colors.primary}
           />
         }
-        data={view === 'map' || error || (loading && activities.length === 0) ? [] : activities}
+        data={view === 'map' || error || (loading && activities.length === 0) ? [] : visibleActivities}
         keyExtractor={(item) => item._id}
         ListHeaderComponent={listHeader}
         renderItem={({ item }) => (
@@ -426,6 +466,7 @@ export default function ActivitiesScreen() {
                 'Te has inscrito en la actividad.',
               )
             }
+            onInvite={user && friends.length > 0 && item.status === 'OPEN' && item.participants.length < item.capacity.maxParticipants ? () => setInviteActivity(item) : undefined}
             onLeave={() =>
               void runMutation(
                 item._id,
@@ -439,6 +480,8 @@ export default function ActivitiesScreen() {
                 params: { id: item._id },
               })
             }
+            onComplete={() => setStatusQuickly(item, 'COMPLETED')}
+            onCancel={() => setStatusQuickly(item, 'CANCELLED')}
             onArchive={() =>
               confirmAction(
                 'Archivar actividad',
@@ -499,7 +542,7 @@ export default function ActivitiesScreen() {
           )
         }
         ListFooterComponent={
-          activities.length > 0 ? (
+          !onlyMine && visibleActivities.length > 0 ? (
             <View style={styles.pagination}>
               <AppButton
                 title="Anterior"
@@ -520,6 +563,9 @@ export default function ActivitiesScreen() {
           ) : undefined
         }
       />
+      <Modal visible={Boolean(inviteActivity)} transparent animationType="slide" onRequestClose={() => setInviteActivity(null)}>
+        <View style={styles.modalBackdrop}><View style={[styles.modalCard, { backgroundColor: colors.surface, borderColor: colors.border }]}><Text style={[styles.modalTitle, { color: colors.text }]}>Invitar amigo</Text>{inviteActivity ? <Text style={{ color: colors.textSecondary }}>{inviteActivity.title}</Text> : null}<FlatList data={friends} keyExtractor={(friend) => friend._id} style={{ maxHeight: 320 }} ListEmptyComponent={<Text style={{ color: colors.textSecondary }}>No tienes amigos para invitar.</Text>} renderItem={({ item }) => <Pressable onPress={() => void inviteSelectedFriend(item)} style={[styles.friendOption, { borderColor: colors.border }]}><Text style={{ color: colors.text, fontWeight: '700' }}>{item.name}</Text></Pressable>} /><AppButton title="Cancelar" variant="secondary" size="sm" onPress={() => setInviteActivity(null)} /></View></View>
+      </Modal>
     </ScreenWrapper>
   );
 }
@@ -543,6 +589,9 @@ const styles = StyleSheet.create({
     borderRadius: radii.pill,
   },
   viewOptionText: { fontSize: 13, fontWeight: '700' },
+  authorshipToggle: { alignSelf: 'stretch' },
+  authorshipOption: { flex: 1, minHeight: 38, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 10, borderRadius: radii.pill },
+  resultCount: { fontSize: 12, fontWeight: '600' },
   pickerWrap: {
     flex: 1,
     minHeight: 48,
@@ -572,4 +621,8 @@ const styles = StyleSheet.create({
     paddingVertical: 16,
   },
   pageLabel: { fontSize: 13 },
+  modalBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.55)', justifyContent: 'center', padding: 24 },
+  modalCard: { borderWidth: 1, borderRadius: 18, padding: 18, gap: 12 },
+  modalTitle: { fontSize: 20, fontWeight: '800' },
+  friendOption: { paddingVertical: 13, borderBottomWidth: 1 },
 });
