@@ -22,11 +22,24 @@ export type GeoLocation = ActivityLocation;
 export interface ActivityRoute {
   distanceKm: number;
   paceTarget?: string;
+  durationSeconds?: number;
+  startedAt?: string;
+  finishedAt?: string;
+  recordedBy?: string;
   path: {
     type: 'LineString';
     // GeoJSON ordering: [longitude, latitude].
     coordinates: [number, number][];
   };
+}
+
+export interface SaveActivityRouteInput {
+  coordinates: [number, number][];
+  distanceKm?: number;
+  paceTarget?: string;
+  durationSeconds?: number;
+  startedAt?: string;
+  finishedAt?: string;
 }
 
 export interface ActivitySchedule {

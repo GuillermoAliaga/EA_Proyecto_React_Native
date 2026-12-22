@@ -29,6 +29,12 @@
       "expo-secure-store",
       "expo-web-browser",
       [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Necesitamos tu ubicación para registrar el recorrido de la actividad al aire libre."
+        }
+      ],
+      [
         "expo-splash-screen",
         {
           "backgroundColor": "#101319",

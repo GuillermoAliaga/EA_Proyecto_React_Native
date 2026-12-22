@@ -1,5 +1,5 @@
 import { ApiError, apiClient } from './apiClient';
-import type { Activity, ActivityInput, PaginatedResponse, UserRole } from '../models';
+import type { Activity, ActivityInput, PaginatedResponse, SaveActivityRouteInput, UserRole } from '../models';
 import type { ChatMessage } from './chat.service';
 
 export interface ActivityListParams {
@@ -72,6 +72,17 @@ export async function updateActivity(
 ): Promise<Activity> {
   const response = await apiClient<unknown>(`/activities/${encodeURIComponent(id)}`, {
     method: 'PUT',
+    body: input,
+  });
+  return unwrapActivity(response);
+}
+
+export async function saveActivityRoute(
+  id: string,
+  input: SaveActivityRouteInput,
+): Promise<Activity> {
+  const response = await apiClient<unknown>(`/activities/${encodeURIComponent(id)}/route`, {
+    method: 'PATCH',
     body: input,
   });
   return unwrapActivity(response);

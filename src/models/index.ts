@@ -18,6 +18,7 @@ export type {
   Category,
   GeoLocation,
   Modality,
+  SaveActivityRouteInput,
   Subcategory,
 } from './activity.model';
 export type { PaginatedResponse } from './pagination.model';
