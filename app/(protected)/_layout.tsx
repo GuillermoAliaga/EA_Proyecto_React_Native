@@ -5,7 +5,7 @@ import { useAuth } from '../../src/context/AuthContext';
 import { useTheme } from '../../src/context/ThemeContext';
 
 export default function ProtectedLayout() {
-  const { user, isInitializing, initializationError, retryInitialization } = useAuth();
+  const { user, accountRole, isInitializing, initializationError, retryInitialization } = useAuth();
   const { colors } = useTheme();
   const pathname = usePathname();
 
@@ -22,6 +22,12 @@ export default function ProtectedLayout() {
   if (!user) {
     return <Redirect href={{ pathname: '/login', params: { redirect: pathname } }} />;
   }
+  const isAdminRoute =
+    pathname.startsWith('/users') ||
+    pathname === '/reports' ||
+    pathname === '/reports/review' ||
+    /^\/reports\/[^/]+\/edit$/.test(pathname);
+  if (isAdminRoute && accountRole !== 'ADMIN') return <Redirect href="/" />;
 
   return (
     <Stack

@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
+import { AppState } from 'react-native';
 import { useAuth } from './AuthContext';
 import type { NotificationItem } from '../models/notification.model';
 import * as notificationService from '../services/notification.service';
@@ -29,6 +30,12 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
     setUnreadCount(result.unreadCount);
   }, []);
   useEffect(() => { if (user) void refresh().catch(() => undefined); else { setNotifications([]); setUnreadCount(0); } }, [user, refresh]);
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (nextAppState) => {
+      if (nextAppState === 'active' && user) void refresh().catch(() => undefined);
+    });
+    return () => subscription.remove();
+  }, [user, refresh]);
   const value = useMemo(() => ({ notifications, unreadCount, loading, refresh, markRead, markAll }), [notifications, unreadCount, loading, refresh, markRead, markAll]);
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }
