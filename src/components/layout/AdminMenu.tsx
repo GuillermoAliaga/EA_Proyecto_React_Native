@@ -10,7 +10,7 @@ import { useNotifications } from '../../context/NotificationContext';
 export function AdminMenu() {
   const { colors, isDark, toggleTheme } = useTheme();
   const router = useRouter();
-  const { logout } = useAuth();
+  const { logout, accountRole } = useAuth();
   const { unreadCount } = useNotifications();
   const [loggingOut, setLoggingOut] = useState(false);
 
@@ -36,6 +36,16 @@ export function AdminMenu() {
       <Pressable accessibilityRole="button" accessibilityLabel="Preferencias" hitSlop={8} onPress={() => router.push('/(protected)/preferences' as never)} style={({ pressed }) => [styles.iconBtn, { backgroundColor: colors.surfaceAlt, borderColor: colors.border }, pressed && styles.pressed]}>
         <Ionicons name="options-outline" size={16} color={colors.textVariant} />
       </Pressable>
+      {accountRole === 'ADMIN' ? (
+        <>
+          <Pressable accessibilityRole="link" accessibilityLabel="Gestión de denuncias" hitSlop={8} onPress={() => router.push('/(protected)/reports' as never)} style={({ pressed }) => [styles.iconBtn, { backgroundColor: colors.surfaceAlt, borderColor: colors.border }, pressed && styles.pressed]}>
+            <Ionicons name="flag-outline" size={16} color={colors.textVariant} />
+          </Pressable>
+          <Pressable accessibilityRole="link" accessibilityLabel="Gestión de usuarios" hitSlop={8} onPress={() => router.push('/(protected)/users' as never)} style={({ pressed }) => [styles.iconBtn, { backgroundColor: colors.surfaceAlt, borderColor: colors.border }, pressed && styles.pressed]}>
+            <Ionicons name="people-outline" size={16} color={colors.textVariant} />
+          </Pressable>
+        </>
+      ) : null}
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={isDark ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro'}

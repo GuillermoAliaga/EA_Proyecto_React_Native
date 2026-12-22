@@ -30,9 +30,12 @@ export default function ActivityDetailsScreen() {
   if (loading) return <LoadingView title="Cargando actividad..." />;
   if (error || !activity) return <ScreenWrapper><ErrorView title="No se pudo cargar la actividad" description={error ?? 'La actividad no está disponible.'} onRetry={() => { setLoading(true); void load(); }} /><AppButton title="Volver al listado de actividades" variant="secondary" onPress={() => router.replace('/activities')} /></ScreenWrapper>;
   const participants = Array.isArray(activity.participants) ? activity.participants : [];
+  const creatorId = typeof activity.creatorId === 'string' ? activity.creatorId : activity.creatorId?._id;
+  const isStoreHost = user?.role === 'STORE_HOST';
+  const isMine = Boolean(user?._id && creatorId === user._id);
   const enrolled = Boolean(user && participants.some((person) => isParticipant(person, user._id)));
   const full = participants.length >= activity.capacity.maxParticipants || activity.status === 'FULL';
-  const canJoin = Boolean(user) && !enrolled && !full && activity.status === 'OPEN';
+  const canJoin = Boolean(user) && !isStoreHost && !isMine && !enrolled && !full && activity.status === 'OPEN';
   const canLeave = Boolean(user) && enrolled && activity.status !== 'COMPLETED' && activity.status !== 'CANCELLED';
   const toggle = async (leaving: boolean) => { if (busy) return; try { setBusy(true); if (leaving) await leaveActivity(id, user?.role ?? 'USER'); else await joinActivity(id); showToast(leaving ? 'Te has desapuntado de la actividad.' : 'Te has inscrito en la actividad.'); setLoading(true); await load(); } catch (e) { showToast(e instanceof Error ? e.message : 'No se pudo actualizar la inscripción.'); } finally { setBusy(false); } };
   return <ScreenWrapper scroll><AppCard accentColor={colors.primary} style={styles.card}>

@@ -171,6 +171,15 @@ export default function LoginScreen() {
             Regístrate
           </Link>
         </Text>
+        <Text style={[styles.footerText, { color: colors.textSecondary }]}>
+          ¿Eres una tienda?{' '}
+          <Link
+            href={{ pathname: '/register', params: { type: 'store' } }}
+            style={[styles.link, { color: colors.primarySoft }]}
+          >
+            Solicitar registro como tienda
+          </Link>
+        </Text>
       </View>
     </ScreenWrapper>
   );

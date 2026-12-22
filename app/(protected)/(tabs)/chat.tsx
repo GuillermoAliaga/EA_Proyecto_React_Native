@@ -67,6 +67,7 @@ export default function ChatScreen() {
   const [friendRequests, setFriendRequests] = useState<ChatUser[]>([]);
   const [userSearch, setUserSearch] = useState('');
   const [searchResults, setSearchResults] = useState<ChatUser[]>([]);
+  const [searchLoading, setSearchLoading] = useState(false);
   const [sentRequests, setSentRequests] = useState<string[]>([]);
   const [friendBusy, setFriendBusy] = useState<string | null>(null);
   const [inboxMessages, setInboxMessages] = useState<ChatMessage[]>([]);
@@ -116,9 +117,9 @@ export default function ChatScreen() {
 
   useEffect(() => {
     const query = userSearch.trim();
-    if (!query) { setSearchResults([]); return; }
     const controller = new AbortController();
-    const timer = setTimeout(() => { void getChatUsers(query, controller.signal).then((result) => setSearchResults(result.filter((person) => person._id !== user?._id))).catch(() => { if (!controller.signal.aborted) setSearchResults([]); }); }, 350);
+    setSearchLoading(true);
+    const timer = setTimeout(() => { void getChatUsers(query, controller.signal).then((result) => setSearchResults(result.filter((person) => person._id !== user?._id))).catch(() => { if (!controller.signal.aborted) setSearchResults([]); }).finally(() => { if (!controller.signal.aborted) setSearchLoading(false); }); }, query ? 350 : 0);
     return () => { clearTimeout(timer); controller.abort(); };
   }, [userSearch, user?._id]);
 
@@ -262,6 +263,11 @@ export default function ChatScreen() {
     joinRoom(getDirectRoom(user._id, contact._id), contact.name);
   };
 
+  const openOnlineUser = (id: string, name: string) => {
+    if (!user || id === user._id) return;
+    joinRoom(getDirectRoom(user._id, id), `Directo con ${name}`);
+  };
+
   const openActivityRoom = (activity: Activity) =>
     joinRoom(getActivityRoom(activity._id), activity.title);
 
@@ -355,11 +361,11 @@ export default function ChatScreen() {
         {!showInbox ? <View style={[styles.contactsPanel, { backgroundColor: colors.surface, borderColor: colors.border }]}>
           <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>BUSCAR PERSONAS</Text>
           <TextInput value={userSearch} onChangeText={setUserSearch} placeholder="Buscar por nombre" placeholderTextColor={colors.textSecondary} style={[styles.searchInput, { color: colors.text, backgroundColor: colors.surfaceAlt, borderColor: colors.borderStrong }]} />
-          {userSearch.trim().length >= 1 ? searchResults.length ? searchResults.map((person) => {
+          {searchLoading ? <Text style={[styles.hint, { color: colors.textSecondary }]}>Cargando usuarios...</Text> : searchResults.length ? searchResults.map((person) => {
             const alreadyFriend = contacts.some((friend) => friend._id === person._id);
             const sent = sentRequests.includes(person._id) || person.requestStatus === 'sent';
             return <View key={person._id} style={styles.personRow}><Pressable onPress={() => setSelectedProfile(person)} style={{ flex: 1 }}><Text numberOfLines={1} style={[styles.personName, { color: colors.text }]}>{person.name}</Text></Pressable><Pressable disabled={alreadyFriend || sent || friendBusy === person._id} onPress={() => void addFriend(person)} style={[styles.friendAction, { backgroundColor: alreadyFriend ? colors.tertiaryLight : colors.primaryLight }]}><Text style={{ color: alreadyFriend ? colors.tertiary : colors.primarySoft, fontWeight: '700' }}>{alreadyFriend ? 'Amigos' : sent ? 'Enviada' : person.requestStatus === 'received' ? 'Aceptar' : friendBusy === person._id ? '…' : 'Añadir amigo'}</Text></Pressable></View>;
-          }) : <Text style={[styles.hint, { color: colors.textSecondary }]}>No se encontraron usuarios.</Text> : <Text style={[styles.hint, { color: colors.textSecondary }]}>Escribe al menos un carácter.</Text>}
+          }) : <Text style={[styles.hint, { color: colors.textSecondary }]}>{userSearch.trim() ? 'No se encontraron usuarios.' : 'No hay otros usuarios disponibles.'}</Text>}
         </View> : null}
 
         {!showInbox && friendRequests.length ? <View style={[styles.contactsPanel, { backgroundColor: colors.surface, borderColor: colors.border }]}>
@@ -409,6 +415,37 @@ export default function ChatScreen() {
               })}
             </ScrollView>
           )}
+        </View> : null}
+
+        {!showInbox ? <View style={[styles.contactsPanel, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+          <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>CONECTADOS ({onlineIds.length})</Text>
+          {onlineIds.length === 0 ? (
+            <Text style={[styles.hint, { color: colors.textSecondary }]}>Ningún usuario conectado.</Text>
+          ) : onlineIds.map((id) => {
+            const name = id === user?._id
+              ? user.name
+              : contacts.find((contact) => contact._id === id)?.name
+                ?? friendRequests.find((request) => request._id === id)?.name
+                ?? searchResults.find((person) => person._id === id)?.name
+                ?? `Usuario ${id.slice(-4)}`;
+            const isSelf = id === user?._id;
+            const isSelected = !isSelf && room === (user ? getDirectRoom(user._id, id) : '');
+            return (
+              <Pressable
+                key={id}
+                accessibilityRole={isSelf ? 'text' : 'button'}
+                accessibilityState={isSelected ? { selected: true } : undefined}
+                disabled={isSelf}
+                onPress={() => openOnlineUser(id, name)}
+                style={styles.onlineUserRow}
+              >
+                <View style={[styles.presenceDot, { backgroundColor: colors.tertiary }]} />
+                <Text numberOfLines={1} style={[styles.onlineUserName, { color: isSelected ? colors.primarySoft : colors.text }]}>
+                  {name}{isSelf ? ' (tú)' : ''}
+                </Text>
+              </Pressable>
+            );
+          })}
         </View> : null}
 
         {!showInbox ? <View style={[styles.contactsPanel, { backgroundColor: colors.surface, borderColor: colors.border }]}>
@@ -628,6 +665,8 @@ const styles = StyleSheet.create({
   contactsError: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
   sectionTitle: { fontSize: 11, fontWeight: '700', letterSpacing: 0.6 },
   onlineSummary: { fontSize: 12, fontWeight: '600' },
+  onlineUserRow: { minHeight: 36, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  onlineUserName: { flex: 1, fontSize: 13, fontWeight: '600' },
   contactList: { gap: 8, paddingRight: 4 },
   contact: {
     maxWidth: 150,
