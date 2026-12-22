@@ -11,7 +11,9 @@
     "build:ios": "npx eas-cli build --platform ios --profile preview",
     "build:ios:simulator": "npx eas-cli build --platform ios --profile simulator",
     "build:production": "npx eas-cli build --profile production",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test:e2e": "playwright test",
+    "test:e2e:ui": "playwright test --ui"
   },
   "dependencies": {
     "@expo/vector-icons": "^15.0.2",
@@ -42,6 +44,7 @@
     "socket.io-client": "^4.2.0"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "@types/leaflet": "^1.9.23",
     "@types/react": "~19.3.0",
     "typescript": "~6.0.3"

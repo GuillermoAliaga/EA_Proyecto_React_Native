@@ -30,3 +30,7 @@ npm-debug.log*
 .DS_Store
 Thumbs.db
 .env
+
+# Playwright E2E
+playwright-report/
+test-results/
