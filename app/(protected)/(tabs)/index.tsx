@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { ActivitiesMap } from '../../../src/components/domain/ActivitiesMap';
 import { ActivityCard } from '../../../src/components/domain/ActivityCard';
+import { StoreHostDashboard } from '../../../src/components/domain/StoreHostDashboard';
 import { ScreenWrapper } from '../../../src/components/layout/ScreenWrapper';
 import { AppBadge } from '../../../src/components/ui/AppBadge';
 import { AppButton } from '../../../src/components/ui/AppButton';
@@ -24,6 +25,19 @@ import {
 
 const HOME_LIMIT = 30;
 type MapCategory = 'ALL' | 'SPORT' | 'LEISURE';
+
+function activityListFromResponse(response: unknown): Activity[] {
+  if (typeof response !== 'object' || response === null) return [];
+  const record = response as Record<string, unknown>;
+  for (const key of ['items', 'docs', 'data']) {
+    if (Array.isArray(record[key])) return record[key] as Activity[];
+  }
+  return [];
+}
+
+function activityCreatorId(activity: Activity): string {
+  return typeof activity.creatorId === 'string' ? activity.creatorId : activity.creatorId?._id ?? '';
+}
 
 function isUpcoming(activity: Activity, now: number): boolean {
   const start = new Date(activity.schedule.startTime).getTime();
@@ -54,7 +68,7 @@ export default function HomeScreen() {
     setLoading(true);
     setError(null);
     const activitiesRequest = getActivities(
-      { page: 1, limit: HOME_LIMIT },
+      { page: 1, limit: user?.role === 'STORE_HOST' ? 50 : HOME_LIMIT },
       controller.signal,
     );
     const joinedRequest =
@@ -65,10 +79,11 @@ export default function HomeScreen() {
           : Promise.resolve<Activity[] | null>([]);
     void Promise.all([activitiesRequest, joinedRequest])
       .then(([response, joined]) => {
-        setActivities(response.data);
+        const loadedActivities = activityListFromResponse(response);
+        setActivities(loadedActivities);
         setJoinedActivities(
           joined ??
-            response.data.filter((activity) =>
+            loadedActivities.filter((activity) =>
               activity.participants.some((participant) => participant.userId === user?._id),
             ),
         );
@@ -109,6 +124,11 @@ export default function HomeScreen() {
       : activities.filter((activity) => activity.category.toUpperCase() === mapCategory);
   const upcomingOpen = upcoming.filter((activity) => activity.status === 'OPEN');
   const featuredActivities = (upcomingOpen.length ? upcomingOpen : upcoming).slice(0, 4);
+  const isStoreHost = user?.role === 'STORE_HOST';
+  const myHostedActivities = useMemo(
+    () => isStoreHost ? activities.filter((activity) => activityCreatorId(activity) === user?._id) : [],
+    [activities, isStoreHost, user?._id],
+  );
 
   const toggleParticipation = useCallback(
     async (activity: Activity) => {
@@ -170,6 +190,12 @@ export default function HomeScreen() {
         />
       </ScreenWrapper>
     );
+  }
+
+  if (isStoreHost) {
+    return <ScreenWrapper scroll refreshing={loading} onRefresh={() => setReloadKey((key) => key + 1)} refreshTintColor={colors.primary}>
+      <StoreHostDashboard activities={myHostedActivities} />
+    </ScreenWrapper>;
   }
 
   return (

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { MapContainer, Marker, Popup, TileLayer, useMap, useMapEvents } from 'react-leaflet';
+import { Circle, MapContainer, Marker, Popup, TileLayer, useMap, useMapEvents } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { radii } from '../../config/theme';
@@ -18,6 +18,8 @@ interface ActivitiesMapProps {
   selectingLocation?: boolean;
   selectedCoordinates?: [number, number] | null;
   onLocationSelected?: (coordinates: [number, number], address: string) => void;
+  radiusKm?: number;
+  showSearch?: boolean;
 }
 
 function isValidCoordinate(activity: Activity): boolean {
@@ -90,6 +92,8 @@ export function ActivitiesMap({
   selectingLocation = false,
   selectedCoordinates,
   onLocationSelected,
+  radiusKm,
+  showSearch = true,
 }: ActivitiesMapProps) {
   const { colors } = useTheme();
   const [query, setQuery] = useState('');
@@ -116,7 +120,7 @@ export function ActivitiesMap({
 
   return (
     <View style={styles.wrapper}>
-      <View style={styles.searchRow}>
+      {showSearch ? <View style={styles.searchRow}>
         <TextInput
           value={query}
           onChangeText={setQuery}
@@ -142,8 +146,8 @@ export function ActivitiesMap({
           disabled={query.trim().length < 3}
           style={styles.searchButton}
         />
-      </View>
-      {searchError ? <Text style={{ color: colors.danger }}>{searchError}</Text> : null}
+      </View> : null}
+      {showSearch && searchError ? <Text style={{ color: colors.danger }}>{searchError}</Text> : null}
       {results.map((result) => (
         <Pressable
           key={`${result.coordinates}`}
@@ -187,18 +191,17 @@ export function ActivitiesMap({
           <MapCenter position={activeLocation} />
           <LocationClickHandler
             onPick={(coordinates) => {
-              setFocusCoordinates(coordinates);
-              setPickedAddress('Buscando dirección…');
-              void reverseGeocode(coordinates[0], coordinates[1])
+              const picked: [number, number] = [Number(coordinates[0].toFixed(6)), Number(coordinates[1].toFixed(6))];
+              const provisional = `Zona seleccionada (${picked[1].toFixed(4)}, ${picked[0].toFixed(4)})`;
+              setFocusCoordinates(picked);
+              setPickedAddress(provisional);
+              onLocationSelected?.(picked, provisional);
+              void reverseGeocode(picked[0], picked[1])
                 .then((address) => {
                   setPickedAddress(address);
-                  onLocationSelected?.(coordinates, address);
+                    onLocationSelected?.(picked, address);
                 })
-                .catch((error: unknown) =>
-                  setPickedAddress(
-                    error instanceof Error ? error.message : 'No se pudo encontrar la dirección.',
-                  ),
-                );
+                .catch(() => undefined);
             }}
           />
           {activeLocation ? (
@@ -207,6 +210,7 @@ export function ActivitiesMap({
               icon={markerIcon(STATE_COLORS.available)}
             />
           ) : null}
+          {activeLocation && radiusKm ? <Circle center={[activeLocation[1], activeLocation[0]]} radius={radiusKm * 1000} pathOptions={{ color: colors.primary, fillColor: colors.primary, fillOpacity: 0.14, weight: 2 }} /> : null}
           {mappedActivities.map((activity) => {
             const enrolled = Boolean(
               userId && activity.participants.some((participant) => participant.userId === userId),

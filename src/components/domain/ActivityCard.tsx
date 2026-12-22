@@ -1,4 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useRouter } from 'expo-router';
 import { radii } from '../../config/theme';
 import type { Activity, UserRole } from '../../models';
 import { useTheme } from '../../context/ThemeContext';
@@ -22,6 +23,9 @@ interface ActivityCardProps {
   onRestore?: () => void;
   onDelete?: () => void;
   onReport?: () => void;
+  onInvite?: () => void;
+  onComplete?: () => void;
+  onCancel?: () => void;
 }
 
 function formatPrice(price: number): string {
@@ -70,8 +74,12 @@ export function ActivityCard({
   onRestore,
   onDelete,
   onReport,
+  onInvite,
+  onComplete,
+  onCancel,
 }: ActivityCardProps) {
   const { colors } = useTheme();
+  const router = useRouter();
   const maxParticipants = activity.capacity.maxParticipants;
   const participantCount = activity.participants.length;
   const occupancy = maxParticipants > 0 ? participantCount / maxParticipants : 0;
@@ -80,6 +88,9 @@ export function ActivityCard({
     userId && activity.participants.some((participant) => participant.userId === userId),
   );
   const isFull = participantCount >= maxParticipants || activity.status === 'FULL';
+  const creatorId = typeof activity.creatorId === 'string' ? activity.creatorId : activity.creatorId?._id;
+  const isMine = Boolean(userId && creatorId === userId);
+  const canQuickManage = isMine && activity.status !== 'COMPLETED' && activity.status !== 'CANCELLED';
   const hasOpenSpots =
     activity.status === 'OPEN' && participantCount < maxParticipants && !activity.deleted;
   const isLeisure = activity.category.toUpperCase() === 'LEISURE';
@@ -120,7 +131,9 @@ export function ActivityCard({
         </View>
       </View>
 
-      <Text style={[styles.title, { color: colors.text }]}>{activity.title}</Text>
+      <Pressable accessibilityRole="link" onPress={() => router.push(`/(protected)/activities/${encodeURIComponent(activity._id)}` as never)}>
+        <Text style={[styles.title, { color: colors.text }]}>{activity.title}</Text>
+      </Pressable>
 
       <View style={styles.badges}>
         <AppBadge
@@ -168,6 +181,8 @@ export function ActivityCard({
       </View>
 
       <View style={[styles.footer, { borderTopColor: colors.border }]}>
+        {onInvite && activity.status === 'OPEN' && participantCount < maxParticipants ? <AppButton title="Invitar amigo" variant="secondary" size="sm" onPress={onInvite} /> : null}
+        {canQuickManage ? <View style={styles.actions}>{role !== 'ADMIN' && onEdit ? <AppButton title="Editar" variant="secondary" size="sm" onPress={onEdit} /> : null}{onComplete ? <AppButton title="Finalizar" variant="mint" size="sm" onPress={onComplete} loading={busy} /> : null}{onCancel ? <AppButton title="Cancelar actividad" variant="danger" size="sm" onPress={onCancel} loading={busy} /> : null}</View> : null}
         {role === 'USER' && isEnrolled ? (
           <View style={styles.enrolledRow}>
             <AppBadge label="Inscrito" variant="mint" dot />

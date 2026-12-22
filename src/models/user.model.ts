@@ -22,3 +22,12 @@ export interface UserInput {
   role: Role;
   password?: string;
 }
+
+export interface UserPreferences {
+  favoriteCategories: string[];
+  radiusKm: number;
+  location: {
+    addressName: string;
+    coordinates: [number, number];
+  } | null;
+}
